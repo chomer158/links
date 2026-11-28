@@ -164,6 +164,7 @@ function readStats() {
   if (!statsCache.refType) statsCache.refType = {};
   if (!statsCache.refUrl) statsCache.refUrl = {};
   if (!statsCache.utm) statsCache.utm = {};
+  if (!statsCache.app) statsCache.app = {};
   if (!statsCache.visitLog) statsCache.visitLog = [];
   if (!statsCache.clickLog) statsCache.clickLog = [];
   return statsCache;
@@ -184,10 +185,13 @@ function saveStatsSoon() {
   }, 500);
 }
 
+// 日期按北京时间（UTC+8）算，不跟着服务器时区走（服务器是 UTC，凌晨会差一天）
+const CN_OFFSET_MS = 8 * 60 * 60 * 1000;
 function dayKey(d) {
   const t = d || new Date();
+  const bj = new Date(t.getTime() + CN_OFFSET_MS);
   const p = function (n) { return n < 10 ? '0' + n : String(n); };
-  return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate());
+  return bj.getUTCFullYear() + '-' + p(bj.getUTCMonth() + 1) + '-' + p(bj.getUTCDate());
 }
 
 function clientIp(req) {
@@ -202,26 +206,152 @@ function visitorHash(req) {
     .digest('hex').slice(0, 12);
 }
 
+// ---------- 异常访问防护（全内存，出错就放行） ----------
+const GUARD = {
+  windowMs: 60 * 1000,
+  maxReq: 240,          // 同一 IP 每分钟请求上限（正常打开一次页面才 2-3 个请求）
+  blockMs: 10 * 60 * 1000,
+  badWindowMs: 5 * 60 * 1000,
+  maxBad: 30,           // 5 分钟内 30 个 404 / 扫描路径
+  badBlockMs: 30 * 60 * 1000
+};
+const guardHits = new Map();
+const guardBlocked = new Map();
+const guardBad = new Map();
+const pvSeen = new Map();
+
+// 明显是脚本/爬虫的 UA → 403；搜索引擎 bot 也拦（这站不想被收录）
+const BAD_UA = /(python-requests|python-urllib|curl\/|wget|httpie|scrapy|phantomjs|selenium|headlesschrome|go-http-client|java\/|okhttp|node-fetch|axios|libwww-perl|masscan|zgrab|nmap|sqlmap|nikto|acunetix|nuclei|dirbuster|gobuster|ffuf|wfuzz)/i;
+const BOT_UA = /(googlebot|bingbot|baiduspider|yandexbot|duckduckbot|bytespider|360spider|sogou spider)/i;
+
+// 只放行站内真实存在的路径，其余一律 404 并记一笔（slug 单独判断）
+function pathLooksAllowed(p, slug) {
+  if (p === '/' || p === '/robots.txt' || p === '/health' || p === '/favicon.ico') return true;
+  if (p === '/admin' || p === '/admin/' || p === '/admin/stats' || p === '/admin/stats/') return true;
+  if (p === '/index.html' || p === '/moved.html') return true;
+  if (p.startsWith('/api/')) return true;
+  if (p.startsWith('/uploads/')) return true;
+  if (slug && p.toLowerCase() === '/' + slug.toLowerCase()) return true;
+  return false;
+}
+
+function guardCheck(req) {
+  try {
+    const ip = clientIp(req);
+    const now = Date.now();
+    const until = guardBlocked.get(ip);
+    if (until) {
+      if (until > now) return { reason: 'blocked', retry: Math.ceil((until - now) / 1000) };
+      guardBlocked.delete(ip);
+    }
+    // 浏览器一定带 UA，空的九成是脚本
+    const ua = String(req.headers['user-agent'] || '');
+    if (!ua.trim()) return { reason: 'no-ua' };
+    if (BAD_UA.test(ua) || BOT_UA.test(ua)) return { reason: 'bad-ua' };
+
+    let arr = guardHits.get(ip);
+    if (!arr) { arr = []; guardHits.set(ip, arr); }
+    arr.push(now);
+    if (arr.length > 400) arr.splice(0, arr.length - 400);
+    let recent = 0;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      if (now - arr[i] < GUARD.windowMs) recent++; else break;
+    }
+    if (recent > GUARD.maxReq) {
+      guardBlocked.set(ip, now + GUARD.blockMs);
+      return { reason: 'rate', retry: Math.ceil(GUARD.blockMs / 1000) };
+    }
+    return null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function guardBadOnce(req) {
+  try {
+    const ip = clientIp(req);
+    const now = Date.now();
+    let arr = guardBad.get(ip);
+    if (!arr) { arr = []; guardBad.set(ip, arr); }
+    arr.push(now);
+    if (arr.length > 200) arr.splice(0, arr.length - 200);
+    let recent = 0;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      if (now - arr[i] < GUARD.badWindowMs) recent++; else break;
+    }
+    if (recent >= GUARD.maxBad) guardBlocked.set(ip, now + GUARD.badBlockMs);
+  } catch (_) {}
+}
+
+// 定期清内存，别让 Map 一直涨
+setInterval(function () {
+  try {
+    const now = Date.now();
+    for (const [ip, until] of guardBlocked) { if (until <= now) guardBlocked.delete(ip); }
+    for (const [ip, arr] of guardHits) {
+      if (!arr.length || now - arr[arr.length - 1] > 10 * 60 * 1000) guardHits.delete(ip);
+    }
+    for (const [ip, arr] of guardBad) {
+      if (!arr.length || now - arr[arr.length - 1] > 10 * 60 * 1000) guardBad.delete(ip);
+    }
+    for (const [h, t] of pvSeen) { if (now - t > 10 * 60 * 1000) pvSeen.delete(h); }
+  } catch (_) {}
+}, 5 * 60 * 1000);
+
 function refHost(req) {
   const r = String(req.headers.referer || req.headers.referrer || '');
   if (!r) return 'direct';
   try { return new URL(r).hostname || 'direct'; } catch (_) { return 'direct'; }
 }
 
-// 来源细分：完整 URL、类型（direct/search/social/referral）、utm 参数
+// 来源细分：完整 URL、类型（direct/search/social/referral/app）、utm 参数
 const REF_SEARCH_RE = /(^|\.)(google|bing|baidu|yandex|duckduckgo|sogou|so|naver|yahoo|ecosia|startpage|qwant)\.[a-z.]+$/i;
 const REF_SOCIAL_RE = /(^|\.)(weibo|zhihu|douyin|tiktok|twitter|x|facebook|fb|instagram|telegram|t|discord|bilibili|xiaohongshu|reddit|linkedin|youtube|threads|mastodon)\.[a-z.]+$/i;
 
+// App 内置浏览器推断：这些 App 打开链接时常常不带 Referer，只能靠 UA 认
+const APP_UA = [
+  [/MicroMessenger|Weixin/i, 'wechat', '微信'],
+  [/QQ\//i, 'qq', 'QQ'],
+  [/Thunder|Xunlei|迅雷/i, 'thunder', '迅雷'],
+  [/aweme|Douyin/i, 'douyin', '抖音'],
+  [/AlipayClient/i, 'alipay', '支付宝'],
+  [/Weibo/i, 'weibo', '微博'],
+  [/UCBrowser/i, 'uc', 'UC浏览器'],
+  [/Quark/i, 'quark', '夸克'],
+  [/baiduboxapp|Baidu/i, 'baidu', '百度'],
+  [/DingTalk/i, 'dingtalk', '钉钉'],
+  [/Feishu|Lark/i, 'feishu', '飞书'],
+  [/Telegram/i, 'telegram', 'Telegram']
+];
+function appFromUA(req) {
+  const ua = String((req && req.headers && req.headers['user-agent']) || '');
+  for (let i = 0; i < APP_UA.length; i++) {
+    if (APP_UA[i][0].test(ua)) return { key: APP_UA[i][1], label: APP_UA[i][2] };
+  }
+  return null;
+}
+
 function refInfo(req) {
   const raw = String((req && req.headers && (req.headers.referer || req.headers.referrer)) || '');
-  if (!raw) return { url: 'direct', host: 'direct', type: 'direct' };
+  const app = appFromUA(req);
+  if (!raw) {
+    // 落地页带 utm_source / ref / from 的，优先当来源
+    let us = '';
+    try {
+      const q = new URL(req.url, 'http://x').searchParams;
+      us = String(q.get('utm_source') || q.get('ref') || q.get('from') || '').trim();
+    } catch (_) {}
+    if (us) return { url: 'utm:' + us.slice(0, 40), host: 'utm:' + us.slice(0, 40), type: 'referral', app: app };
+    if (app) return { url: 'app:' + app.key, host: 'app:' + app.key, type: 'app', app: app };
+    return { url: 'direct', host: 'direct', type: 'direct', app: null };
+  }
   let u;
-  try { u = new URL(raw); } catch (_) { return { url: String(raw).slice(0, 300), host: 'direct', type: 'direct' }; }
+  try { u = new URL(raw); } catch (_) { return { url: String(raw).slice(0, 300), host: 'direct', type: 'direct', app: app }; }
   const host = u.hostname || 'direct';
   let type = 'referral';
   if (REF_SEARCH_RE.test(host)) type = 'search';
   else if (REF_SOCIAL_RE.test(host)) type = 'social';
-  return { url: raw.slice(0, 300), host: host, type: type };
+  return { url: raw.slice(0, 300), host: host, type: type, app: app };
 }
 
 function isMobileUA(req) {
@@ -229,11 +359,17 @@ function isMobileUA(req) {
 }
 
 function recordVisit(req) {
+  const h = visitorHash(req);
+  const now = Date.now();
+  // 同一个访客 60 秒内刷多少次都只算一次，挡掉扫描器给 PV 灌水
+  const last = pvSeen.get(h);
+  if (last && now - last < 60 * 1000) return;
+  pvSeen.set(h, now);
+
   const s = readStats();
   const day = dayKey();
   s.pv[day] = (s.pv[day] || 0) + 1;
   if (!s.uv[day]) s.uv[day] = [];
-  const h = visitorHash(req);
   if (s.uv[day].indexOf(h) < 0) s.uv[day].push(h);
 
   const ri = refInfo(req);
@@ -244,6 +380,10 @@ function recordVisit(req) {
   if (ri.url !== 'direct') {
     if (!s.refUrl[day]) s.refUrl[day] = {};
     s.refUrl[day][ri.url] = (s.refUrl[day][ri.url] || 0) + 1;
+  }
+  if (ri.app) {
+    if (!s.app[day]) s.app[day] = {};
+    s.app[day][ri.app.key] = (s.app[day][ri.app.key] || 0) + 1;
   }
 
   // 落地页上的 utm 标记
@@ -313,7 +453,8 @@ function statsSummary() {
   Object.keys(s.pv).forEach(function (d) { totalPv += s.pv[d] || 0; });
   Object.keys(s.uv).forEach(function (d) { totalUv += (s.uv[d] || []).length; });
   const today = dayKey();
-  const refAll = {}, refTypeAll = {}, refUrlAll = {};
+  const yesterday = dayKey(new Date(Date.now() - 86400000));
+  const refAll = {}, refTypeAll = {}, refUrlAll = {}, appAll = {};
   const devAll = { mobile: 0, desktop: 0 };
   allDays.forEach(function (d) {
     const r = s.ref[d] || {};
@@ -322,6 +463,8 @@ function statsSummary() {
     Object.keys(t).forEach(function (k) { refTypeAll[k] = (refTypeAll[k] || 0) + t[k]; });
     const u = s.refUrl[d] || {};
     Object.keys(u).forEach(function (k) { refUrlAll[k] = (refUrlAll[k] || 0) + u[k]; });
+    const ap = s.app[d] || {};
+    Object.keys(ap).forEach(function (k) { appAll[k] = (appAll[k] || 0) + ap[k]; });
     const dv = s.dev[d] || {};
     Object.keys(dv).forEach(function (k) { devAll[k] = (devAll[k] || 0) + dv[k]; });
   });
@@ -340,15 +483,19 @@ function statsSummary() {
 
   return {
     today: today,
+    yesterday: yesterday,
     totalPv: totalPv,
     totalUv: totalUv,
     todayPv: s.pv[today] || 0,
     todayUv: (s.uv[today] || []).length,
+    yesterdayPv: s.pv[yesterday] || 0,
+    yesterdayUv: (s.uv[yesterday] || []).length,
     trend: days.map(function (d) { return { day: d, pv: s.pv[d] || 0, uv: (s.uv[d] || []).length }; }),
     clicks: clicks,
     ref: refAll,
     refType: refTypeAll,
     refUrl: refUrlAll,
+    app: appAll,
     utm: s.utm || {},
     dev: devAll,
     visitLog: (s.visitLog || []).slice(-40).reverse(),
@@ -728,6 +875,30 @@ async function handle(req, res) {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
   const pathname = decodeURIComponent(url.pathname);
 
+  // 异常访问防护：空/脚本 UA、高频、非站内路径
+  const g = guardCheck(req);
+  if (g) {
+    if (g.reason === 'no-ua' || g.reason === 'bad-ua') {
+      guardBadOnce(req);
+      return send(res, 403, 'text/plain; charset=utf-8', 'forbidden');
+    }
+    return send(res, 429, 'text/plain; charset=utf-8', 'too many requests', {
+      'Retry-After': String(g.retry || 600)
+    });
+  }
+
+  let siteCfg = null;
+  let slug = '';
+  try {
+    siteCfg = await readSite();
+    slug = normalizeSlug(siteCfg.slug);
+  } catch (_) {}
+
+  if (!pathLooksAllowed(pathname, slug)) {
+    guardBadOnce(req);
+    return send(res, 404, 'text/plain; charset=utf-8', '404');
+  }
+
   // 挡迅雷服务器的预抓（只挡抓取，不挡迅雷里正常点开）
   if ((req.method === 'GET' || req.method === 'HEAD') && isXunleiCrawler(req)) {
     console.log('[linkpage] 拦下迅雷预抓：' + String(req.headers['user-agent'] || '').slice(0, 80));
@@ -760,9 +931,6 @@ async function handle(req, res) {
 
   // 首页：设了自定义后缀就 /slug，根路径 302 过去
   if (req.method === 'GET' || req.method === 'HEAD') {
-    const siteCfg = await readSite();
-    const slug = normalizeSlug(siteCfg.slug);
-
     if (pathname === '/index.html') {
       return send(res, 302, 'text/plain; charset=utf-8', '', { Location: '/' + (slug || '') });
     }
@@ -941,6 +1109,7 @@ async function handle(req, res) {
     } catch (_) {}
   }
 
+  guardBadOnce(req);
   return send(res, 404, 'text/plain; charset=utf-8', '404');
 }
 
@@ -949,6 +1118,21 @@ const server = http.createServer((req, res) => {
     console.error('[linkpage]', e);
     if (!res.headersSent) sendJson(res, 500, { ok: false, error: 'server error' });
   });
+});
+
+// 同一 IP 并发连接上限（浏览器最多 6-8 个，扫描器会开几百）
+const connCount = new Map();
+server.on('connection', function (socket) {
+  try {
+    const ip = String(socket.remoteAddress || 'unknown');
+    const n = (connCount.get(ip) || 0) + 1;
+    connCount.set(ip, n);
+    if (n > 40) socket.destroy();
+    socket.on('close', function () {
+      const m = (connCount.get(ip) || 1) - 1;
+      if (m <= 0) connCount.delete(ip); else connCount.set(ip, m);
+    });
+  } catch (_) {}
 });
 
 server.listen(PORT, HOST, () => {
