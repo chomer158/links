@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>local probe</title></head>
+<body><pre id="o">testing…</pre>
+<script>
+const o = document.getElementById('o');
+fetch('http://127.0.0.1:8791/health', { mode: 'cors', cache: 'no-store' })
+  .then(r => r.text().then(t => { o.textContent = 'OK ' + r.status + '\n' + t; }))
+  .catch(e => { o.textContent = 'FAIL ' + e.name + ': ' + e.message; });
+</script>
+</body></html>
