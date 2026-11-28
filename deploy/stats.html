@@ -10,6 +10,7 @@
     --accent:#5b6cff; --accent2:#4fd1ff; --ok:#22c55e; --warn:#f59e0b;
   }
   *{box-sizing:border-box}
+  html,body{overflow-x:hidden}
   body{
     margin:0; background:var(--bg); color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
@@ -55,7 +56,22 @@
   .row .meta{font-size:11.5px;color:var(--muted);flex:none;text-align:right;line-height:1.45}
   .empty{color:var(--muted);font-size:13px;padding:10px 0}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media (max-width:720px){ .two{grid-template-columns:1fr} }
+  @media (max-width:720px){
+    .two{grid-template-columns:1fr}
+    /* 行内容在窄屏折行，不横向撑破 */
+    .row{flex-wrap:wrap;row-gap:4px}
+    .row .name{flex:1 1 100%;white-space:normal;overflow:visible;text-overflow:clip}
+    .row .barwrap{flex:1 1 60px;width:auto}
+    .row .num{flex:none;width:auto}
+    .row .meta{flex:1 1 100%;text-align:left;white-space:normal;word-break:break-all}
+    .logline{flex-wrap:wrap;row-gap:4px}
+    .logline .t{width:auto}
+    .logline .k{flex:1 1 100%;order:2;white-space:normal;word-break:break-all}
+    .logline .r{max-width:100%;flex:1 1 100%;order:3;white-space:normal;word-break:break-all}
+    .typeRow .tname{width:72px}
+    .typeRow .tnum{width:84px}
+    .panel{padding:14px}
+  }
   .devbar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:#eef1f8;margin:10px 0 8px}
   .devbar .m{background:linear-gradient(90deg,#5b6cff,#4fd1ff)}
   .devbar .d{background:#c7cdf0}
@@ -180,12 +196,13 @@ function render(s) {
     '更新于 ' + (s.updatedAt ? new Date(s.updatedAt).toLocaleString('zh-CN') : '刚刚');
 
   var stats = [
-    { k: '总访问量', v: s.totalPv, t: 'PV' },
+    { k: '总访问量', v: s.totalPv, t: 'PV（每访客 30 分钟内只算一次）' },
     { k: '今日访问', v: s.todayPv, t: s.today },
     { k: '今日访客', v: s.todayUv, t: 'UV（按 IP+UA 去重）' },
     { k: '累计访客', v: s.totalUv, t: 'UV 合计' },
     { k: '昨日访问', v: s.yesterdayPv || 0, t: s.yesterday || '前一天' },
-    { k: '昨日访客', v: s.yesterdayUv || 0, t: 'UV（前一天）' }
+    { k: '昨日访客', v: s.yesterdayUv || 0, t: 'UV（前一天）' },
+    { k: '已忽略访问', v: s.ignoredToday || 0, t: '不像浏览器的请求，不计入上面' }
   ];
   document.getElementById('stats').innerHTML = stats.map(function (x) {
     return '<div class="stat"><div class="k">' + esc(x.k) + '</div>' +
@@ -381,6 +398,27 @@ function load() {
 }
 
 document.getElementById('refresh').addEventListener('click', load);
+
+// 清空统计（数据脏了想重新开始）
+var resetBtn = document.createElement('button');
+resetBtn.textContent = '清空统计';
+resetBtn.style.cssText = 'display:block;margin:26px auto 40px;padding:8px 16px;border-radius:10px;' +
+  'border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:pointer;font:inherit;font-size:13px';
+resetBtn.addEventListener('click', function () {
+  if (!confirm('清空所有访问和点击统计？清掉就恢复不了了。')) return;
+  resetBtn.disabled = true;
+  resetBtn.textContent = '清空中…';
+  fetch('/api/stats/reset', { method: 'POST', headers: { 'Accept': 'application/json' } })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j && j.ok) { alert('已清空'); location.reload(); }
+      else alert('清空失败');
+    })
+    .catch(function (e) { alert('清空失败：' + e.message); })
+    .then(function () { resetBtn.disabled = false; resetBtn.textContent = '清空统计'; });
+});
+document.body.appendChild(resetBtn);
+
 load();
 </script>
 </body>
