@@ -80,11 +80,14 @@
 const base = location.pathname.replace(/[^/]*$/, '');
 const el = (id) => document.getElementById(id);
 let REPO = 'chomer158/links';
+let PUBLIC_BASE = '';
 let MODE = 'add';
 
 fetch(base + 'links.json?t=' + Date.now()).then(r => r.json()).then(d => {
   if (d.repo) REPO = d.repo;
+  if (d.base) PUBLIC_BASE = String(d.base).replace(/\/+$/, '');
   fillCodes(d.links || {});
+  refresh();
 }).catch(() => {});
 
 function fillCodes(links) {
@@ -128,7 +131,8 @@ function refresh() {
     try {
       const u = new URL(url);
       if (!/^https?:$/.test(u.protocol)) throw new Error('p');
-      msg = 'https://' + REPO.split('/')[0] + '.github.io/' + REPO.split('/')[1] + '/' + (code || '(自动)');
+      const fallback = 'https://' + REPO.split('/')[0] + '.github.io/' + REPO.split('/')[1];
+      msg = (PUBLIC_BASE || fallback) + '/' + (code || '(自动)');
       ok = true;
     } catch {
       msg = '先填一个 http/https 开头的网址';
