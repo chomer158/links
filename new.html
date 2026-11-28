@@ -53,8 +53,9 @@
     <div class="preview" id="preview">短链会生成在这里</div>
     <div class="mode" id="mode">检测本机直连…</div>
     <div class="btns">
-      <button class="btn primary" id="go">去 GitHub 提交</button>
+      <button class="btn primary" id="go">生成短链</button>
       <button class="btn ghost" id="copy-json">复制 JSON</button>
+      <a class="btn ghost" id="local-go" href="./new.html" title="在这台电脑上打开会直接生成，不用开申请页">⚡ 在本机直接生成</a>
     </div>
     <p class="hint" id="hint">本机在线时点击直接生成、当场给链接；本机没连上（手机上）会开申请页，提交后两分钟内自动执行。</p>
   </div>
@@ -319,6 +320,16 @@ el('copy-json').addEventListener('click', async () => {
   const txt = JSON.stringify(payload(), null, 2);
   try { await navigator.clipboard.writeText(txt); el('hint').textContent = '复制好了，粘到 issue 里就行。'; }
   catch { prompt('手动复制：', txt); }
+});
+
+el('local-go').addEventListener('click', (e) => {
+  const p = payload();
+  if (!p.code && p.action !== 'add') { e.preventDefault(); alert('先填短码'); return; }
+  if (p.action !== 'delete' && p.action !== 'rotate') {
+    try { new URL(p.url || ''); } catch { e.preventDefault(); alert('网址不合法，检查一下'); return; }
+  }
+  const qs = new URLSearchParams({ do: p.action, url: p.url || '', code: p.code || '', note: p.note || '' });
+  e.currentTarget.href = 'http://127.0.0.1:8791/?' + qs.toString();
 });
 
 setMode('add');
