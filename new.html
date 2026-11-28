@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>加一条短链 · 鲸语短链</title>
+<link rel="stylesheet" href="./assets/style.css">
+</head><body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="./"><span class="dot"></span>鲸语短链</a>
+  <a class="item" href="./">首页</a>
+  <a class="item" href="./links.html">全部短链</a>
+  <a class="item on" href="./new.html">加短链</a>
+  <a class="item" href="./about.html">关于</a>
+  <span class="spacer"></span>
+  <span class="tag">GitHub Pages</span>
+</div></nav>
+
+<main class="wrap doc">
+  <h1>加一条短链</h1>
+  <p class="lead">填好下面三项，点按钮会开一个 GitHub 申请页。提交后本机的短链服务会把申请拉下来，最多两分钟就出现在列表里。</p>
+
+  <div class="form">
+    <label>目标网址 <span class="req">必填</span>
+      <input id="url" placeholder="https://example.com/very/long/path" autocomplete="off">
+    </label>
+    <label>短码 <span class="opt">可空，自动生成</span>
+      <input id="code" placeholder="比如 bili" autocomplete="off">
+    </label>
+    <label>备注 <span class="opt">可空</span>
+      <input id="note" placeholder="以后自己看得懂就行" autocomplete="off">
+    </label>
+    <div class="preview" id="preview">短链会生成在这里</div>
+    <div class="btns" style="justify-content:flex-start">
+      <button class="btn primary" id="go">去 GitHub 提交</button>
+      <button class="btn ghost" id="copy-json">复制 JSON</button>
+    </div>
+    <p class="hint" id="hint">需要登录 GitHub（chomer158 的号）。提交完不用等页面刷新，回到「全部短链」看就行。</p>
+  </div>
+
+  <h2>为什么不直接在页面上加</h2>
+  <p>这个站是纯静态的，挂在 GitHub Pages 上，没有后台、不能写文件——这是它不用服务器也能一直开着的原因。所以「加」这一步借 GitHub 的 issue 走：页面只负责拼好内容，能不能落库由你自己点那一下决定。</p>
+
+  <div class="note-bar">
+    只能主人自己提交：服务会检查申请人的 GitHub 账号，别人开的 issue 不会被采纳。
+  </div>
+</main>
+
+<footer><div class="wrap">
+  <span>鲸语短链 · 托管在 GitHub Pages</span>
+  <span>短链指向第三方网站，内容不归本站</span>
+</div></footer>
+<div id="toast"></div>
+<style>
+.form{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:8px 0 26px}
+.form label{display:block;font-size:13px;color:var(--dim);margin-bottom:14px}
+.form input{display:block;width:100%;margin-top:6px;background:#0d131d;border:1px solid var(--line);border-radius:10px;color:var(--fg);padding:10px 13px;font:inherit}
+.form input:focus{outline:none;border-color:var(--accent)}
+.req{color:var(--accent);font-size:12px;margin-left:4px}
+.opt{color:#5f6a7f;font-size:12px;margin-left:4px}
+.preview{background:#0d131d;border:1px dashed var(--line);border-radius:10px;padding:11px 13px;color:var(--dim);font-family:Consolas,ui-monospace,monospace;font-size:13px;margin-bottom:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview.ok{color:var(--accent2);border-color:#2b4a44}
+.hint{color:var(--dim);font-size:12.5px;margin:12px 0 0}
+</style>
+<script>
+const base = location.pathname.replace(/[^/]*$/, '');
+const el = (id) => document.getElementById(id);
+let REPO = 'chomer158/links';
+fetch(base + 'links.json?t=' + Date.now()).then(r => r.json()).then(d => { if (d.repo) REPO = d.repo; }).catch(() => {});
+
+function payload() {
+  const url = el('url').value.trim();
+  const code = el('code').value.trim();
+  const note = el('note').value.trim();
+  const o = { url };
+  if (code) o.code = code;
+  if (note) o.note = note;
+  return o;
+}
+function slug(s) {
+  return String(s || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20) || 'add';
+}
+function refresh() {
+  const p = payload();
+  const box = el('preview');
+  let ok = false;
+  try {
+    const u = new URL(p.url);
+    if (!/^https?:$/.test(u.protocol)) throw new Error('protocol');
+    const code = p.code || '(自动)';
+    box.textContent = 'https://' + REPO.split('/')[0] + '.github.io/' + REPO.split('/')[1] + '/' + code;
+    ok = true;
+  } catch {
+    box.textContent = '先填一个 http/https 开头的网址';
+  }
+  box.classList.toggle('ok', ok);
+}
+['url', 'code', 'note'].forEach(id => el(id).addEventListener('input', refresh));
+refresh();
+
+el('go').addEventListener('click', () => {
+  const p = payload();
+  try { new URL(p.url); } catch { alert('网址不合法，检查一下'); return; }
+  const body = '请把下面这条加进短链：\n\n```json\n' + JSON.stringify(p, null, 2) + '\n```\n\n<!-- 提交后机器人会自动处理 -->';
+  const title = '[add] ' + slug(p.code || p.url);
+  const url = 'https://github.com/' + REPO + '/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
+  window.open(url, '_blank', 'noopener');
+});
+el('copy-json').addEventListener('click', async () => {
+  const txt = JSON.stringify(payload(), null, 2);
+  try { await navigator.clipboard.writeText(txt); el('hint').textContent = '复制好了，粘到 issue 里就行。'; }
+  catch { prompt('手动复制：', txt); }
+});
+</script>
+</body></html>
