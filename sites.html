@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>我的网站 · 实时状态</title>
+<link rel="stylesheet" href="./assets/style.css">
+<style>
+  .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:26px 0 18px}
+  .top h1{font-size:22px;margin:0}
+  .top .sum{color:var(--dim);font-size:13px}
+  .top .sum b{color:var(--accent2)}
+  .top .spacer{flex:1}
+  .refresh{background:#1e2635;border:1px solid var(--line);color:var(--fg);border-radius:9px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer}
+  .refresh:hover{border-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .site{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 16px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+  .site:hover{border-color:#33415a;transform:translateY(-1px)}
+  .site .row1{display:flex;align-items:center;gap:9px}
+  .site .name{font-weight:600;font-size:15px;color:var(--fg)}
+  .site .dot{width:8px;height:8px;border-radius:50%;background:#4d5566;flex:0 0 auto}
+  .site .dot.ok{background:#7ee0c0;box-shadow:0 0 10px rgba(126,224,192,.6)}
+  .site .dot.bad{background:#ff6b6b;box-shadow:0 0 10px rgba(255,107,107,.5)}
+  .site .dot.na{background:#8b93a7}
+  .site .state{margin-left:auto;font-size:12px;color:var(--dim)}
+  .site .state.ok{color:var(--accent2)}
+  .site .state.bad{color:#ff8a8a}
+  .site .host{font-size:12.5px;color:var(--dim);font-family:Consolas,ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .site .note{font-size:12.5px;color:#5f6a7f}
+  .site .open{align-self:flex-start;margin-top:2px;font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+  .site:hover .open{border-color:var(--accent)}
+  .empty{color:var(--dim);text-align:center;padding:50px 0;border:1px dashed var(--line);border-radius:14px}
+  .foot{margin-top:16px;color:var(--dim);font-size:12px}
+  @media (max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+</head><body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="./"><span class="dot"></span>鲸语短链</a>
+  <a class="item" href="./">首页</a>
+  <a class="item" href="./links.html">全部短链</a>
+  <a class="item" href="./stats.html">统计</a>
+  <a class="item" href="./about.html">关于</a>
+  <span class="spacer"></span>
+  <span class="tag">实时检测</span>
+</div></nav>
+
+<main class="wrap">
+  <div class="top">
+    <h1>我的网站</h1>
+    <span class="sum" id="sum">检测中…</span>
+    <span class="spacer"></span>
+    <button class="refresh" id="refresh">重新检测</button>
+  </div>
+  <div class="grid" id="grid"><div class="empty">读取中…</div></div>
+  <div class="foot" id="foot"></div>
+</main>
+
+<footer><div class="wrap">
+  <span>鲸语短链 · 托管在 GitHub Pages</span>
+  <span>检测结果取决于你打开这个页面时的网络</span>
+</div></footer>
+
+<script>
+const base = location.pathname.replace(/[^/]*$/, '');
+const grid = document.getElementById('grid');
+const sumEl = document.getElementById('sum');
+const footEl = document.getElementById('foot');
+let timer = null;
+let running = false;
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function hostOf(u){try{return new URL(u).host}catch{return u}}
+
+// 从浏览器这边探测：不做跨域限制的请求，能连上就算通，用耗时当延迟
+function probe(url, ms) {
+  return new Promise((resolve) => {
+    const ctrl = new AbortController();
+    const t0 = performance.now();
+    const timer = setTimeout(() => { ctrl.abort(); resolve({ ok: false, reason: 'timeout' }); }, ms);
+    fetch(url, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal })
+      .then(() => { clearTimeout(timer); resolve({ ok: true, latency: Math.round(performance.now() - t0) }); })
+      .catch((e) => { clearTimeout(timer); resolve({ ok: false, reason: e && e.name === 'AbortError' ? 'timeout' : 'error' }); });
+  });
+}
+
+function setState(card, res) {
+  const dot = card.querySelector('.dot');
+  const st = card.querySelector('.state');
+  dot.className = 'dot ' + (res.ok ? 'ok' : 'bad');
+  st.className = 'state ' + (res.ok ? 'ok' : 'bad');
+  st.textContent = res.ok ? (res.latency + 'ms') : (res.reason === 'timeout' ? '超时' : '打不开');
+}
+
+async function run() {
+  if (running) return;
+  running = true;
+  const data = await (await fetch(base + 'sites.json?t=' + Date.now())).json();
+  const sites = data.sites || [];
+  if (!sites.length) { grid.innerHTML = '<div class="empty">还没有配置站点</div>'; running = false; return; }
+
+  grid.innerHTML = sites.map((s) => `
+    <a class="site" href="${esc(s.url)}" target="_blank" rel="noreferrer">
+      <div class="row1">
+        <span class="dot"></span>
+        <span class="name">${esc(s.name)}</span>
+        <span class="state">检测中…</span>
+      </div>
+      <div class="host">${esc(hostOf(s.url))}</div>
+      ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
+      <span class="open">打开 ↗</span>
+    </a>`).join('');
+
+  const cards = [...grid.querySelectorAll('.site')];
+  let ok = 0;
+  const probeAll = sites.map(async (s, i) => {
+    const card = cards[i];
+    // https 页面不能请求 http，直接标成「本机」
+    const mixed = location.protocol === 'https:' && s.url.startsWith('http://');
+    if (mixed) {
+      card.querySelector('.dot').className = 'dot na';
+      card.querySelector('.state').textContent = '本机 / http';
+      return;
+    }
+    const res = await probe(s.url, 6000);
+    if (res.ok) ok++;
+    setState(card, res);
+  });
+  await Promise.all(probeAll);
+
+  const now = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  sumEl.innerHTML = `<b>${ok}</b> / ${sites.length} 在线`;
+  footEl.textContent = `上次检测 ${now} · 每 30 秒自动刷新 · 检测用的是你当前这台设备的网络`;
+  running = false;
+}
+
+document.getElementById('refresh').addEventListener('click', () => {
+  sumEl.textContent = '检测中…';
+  run();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
+
+run().catch((e) => { grid.innerHTML = '<div class="empty">sites.json 没读到</div>'; });
+timer = setInterval(() => { if (!document.hidden) run(); }, 30000);
+</script>
+</body></html>
