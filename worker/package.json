@@ -1,0 +1,14 @@
+{
+  "name": "whale-links-worker",
+  "type": "module",
+  "private": true,
+  "version": "1.0.0",
+  "description": "鲸语短链的 Cloudflare Worker 前置层：真 302 跳转 + 透传 GitHub Pages",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
