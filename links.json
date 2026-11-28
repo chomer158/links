@@ -1,9 +1,14 @@
 {
-  "updatedAt": "2026-11-28T11:34:22.863Z",
+  "updatedAt": "2026-11-28T11:35:06.506Z",
   "repo": "chomer158/links",
   "site": "https://chomer158.github.io/links/",
   "base": "https://chomer158.github.io/links/",
   "links": {
+    "localtest": {
+      "url": "https://example.com/localtest",
+      "note": "本机一键测试",
+      "at": "2026-11-28T11:35:05.566Z"
+    },
     "ynu5f": {
       "url": "https://link3.cc/hl81dwpbredodvheptopd2zgh1si0ql",
       "note": "",
