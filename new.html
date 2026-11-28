@@ -54,8 +54,10 @@
       <button class="btn primary" id="go">去 GitHub 提交</button>
       <button class="btn ghost" id="copy-json">复制 JSON</button>
     </div>
-    <p class="hint" id="hint">需要登录 GitHub（chomer158 的号）。提交完不用等页面刷新，回到「全部短链」看就行。</p>
+    <p class="hint" id="hint">这台电脑上开着短链服务时，点「去」就直接建好、当场给链接；服务没开（或用手机打开）时，才回落到 GitHub 申请单。</p>
   </div>
+
+  <div class="result" id="result" style="display:none"></div>
 
   <h2>四种操作</h2>
   <ul>
@@ -105,6 +107,13 @@ body.locked .nav,body.locked main,body.locked footer{display:none}
 .gate-box input:focus{outline:none;border-color:var(--accent)}
 .gate-box button{width:100%;background:var(--accent);color:#06101f;border:0;border-radius:10px;padding:10px;font:inherit;font-weight:600;cursor:pointer}
 .gate-err{color:#ff8a8a;font-size:12.5px;min-height:18px;margin:8px 0 0}
+
+.result{background:#0f1d1a;border:1px solid #2b4a44;border-radius:12px;padding:14px 16px;margin:0 0 18px;font-size:13.5px;color:var(--fg)}
+.result .big{font-family:Consolas,ui-monospace,monospace;color:var(--accent2);word-break:break-all;font-size:14px;margin:6px 0}
+.result .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.result button{background:#1e2635;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+.result button:hover{border-color:var(--accent)}
+.result .dim{color:var(--dim);font-size:12.5px;margin-top:6px}
 </style>
 <script>
 const base = location.pathname.replace(/[^/]*$/, '');
@@ -192,7 +201,7 @@ el('dice').addEventListener('click', () => {
   refresh();
 });
 
-el('go').addEventListener('click', () => {
+el('go').addEventListener('click', async () => {
   const p = payload();
   if (!p.code && p.action !== 'add') { alert('先填短码'); return; }
   if (p.action !== 'delete' && p.action !== 'rotate') {
@@ -200,10 +209,80 @@ el('go').addEventListener('click', () => {
   }
   if (p.action === 'delete' && !confirm('确定申请删除 /' + p.code + ' ？')) return;
   if (p.action === 'rotate' && !confirm('确定给 /' + p.code + ' 换一个新短码？旧码会立刻失效。')) return;
+
+  const btn = el('go');
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '处理中…';
+
+  // 先试本机直连（同一台电脑上打开时），失败再走 GitHub 申请
+  try {
+    const j = await localOp(p);
+    showResult(j);
+    el('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  } catch (e) {
+    // 本机不可达，回落到 issue 流程
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+
   const body = '请执行下面这条短链操作：\n\n```json\n' + JSON.stringify(p, null, 2) + '\n```\n\n<!-- 提交后本机服务会自动处理 -->';
   const title = '[link] ' + (p.code || 'add');
   window.open('https://github.com/' + REPO + '/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body), '_blank', 'noopener');
 });
+
+function localOp(payloadObj) {
+  return new Promise((resolve, reject) => {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => { ctrl.abort(); reject(new Error('本机没响应')); }, 2500);
+    fetch('http://127.0.0.1:8791/api/op', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payloadObj),
+      signal: ctrl.signal,
+    }).then(async (r) => {
+      clearTimeout(t);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) return reject(new Error(j.error || ('HTTP ' + r.status)));
+      resolve(j);
+    }).catch((e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+function showResult(j) {
+  const box = el('result');
+  const label = j.action === 'delete' ? '删掉了' : j.action === 'rotate' ? '换好了' : j.action === 'update' ? '改好了' : '建好了';
+  const lines = [];
+  if (j.action === 'rotate') {
+    lines.push('新短码：');
+    lines.push('<div class="big">' + esc(j.short) + '</div>');
+    lines.push('<div class="dim">旧短码 /' + esc(j.oldCode) + ' 已失效</div>');
+  } else if (j.action === 'delete') {
+    lines.push('<div class="big">/' + esc(j.code) + ' 已删除</div>');
+  } else {
+    lines.push('短链：');
+    lines.push('<div class="big">' + esc(j.short) + '</div>');
+  }
+  const pub = j.publish || {};
+  const pubText = pub.error ? ('发布失败：' + esc(pub.error)) : '已推送到 GitHub，线上约 1 分钟生效';
+  lines.push('<div class="dim">' + pubText + '</div>');
+  lines.push('<div class="row"><button id="copy-short" type="button">复制短链</button><button id="copy-json2" type="button">复制 JSON</button></div>');
+
+  box.style.display = 'block';
+  box.innerHTML = '<b>' + label + '</b>' + lines.join('');
+
+  const short = j.short || '';
+  el('copy-short').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(short); el('copy-short').textContent = '已复制'; }
+    catch { prompt('手动复制：', short); }
+  });
+  el('copy-json2').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(j, null, 2)); el('copy-json2').textContent = '已复制'; }
+    catch { prompt('手动复制：', JSON.stringify(j, null, 2)); }
+  });
+}
 el('copy-json').addEventListener('click', async () => {
   const txt = JSON.stringify(payload(), null, 2);
   try { await navigator.clipboard.writeText(txt); el('hint').textContent = '复制好了，粘到 issue 里就行。'; }
