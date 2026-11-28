@@ -22,8 +22,12 @@
   <ul>
     <li>短码形如 <code>https://chomer158.github.io/links/bili</code>，访问就跳到目标页。</li>
     <li>在<a href="./links.html">全部短链</a>里可以复制任意一条的完整地址。</li>
-    <li>想加、想删、想改指向，都在本机管理台 <code>http://127.0.0.1:8791/</code> 做，改完点「发布到 GitHub」。</li>
+    <li>加短链走<a href="./new.html">加短链</a>页：填好点按钮，会开一个 GitHub 申请页，你提交后本机服务两分钟内拉下来。</li>
+    <li>删除、改指向，还是在本机管理台 <code>http://127.0.0.1:8791/</code> 做。</li>
   </ul>
+
+  <h2>加短链为什么绕一圈</h2>
+  <p>站点是纯静态的，GitHub Pages 只能读、不能写。页面没法自己落库，所以借 GitHub 的 issue 当申请单：页面只负责拼内容，提交那一下由你点，本机服务定时去收。只有主人的 GitHub 账号提的申请才会被采纳。</p>
 
   <h2>它怎么实现的</h2>
   <p>整个站是纯静态：<code>links.json</code> 是短码表，页面用 JS 读它。访问一个不存在的路径时，GitHub Pages 会把 <code>404.html</code> 交出来，里面读到短码就去跳转——所以不需要服务器，也不需要数据库。</p>
