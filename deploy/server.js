@@ -899,6 +899,19 @@ async function handle(req, res) {
     }
   }
 
+  // 找不到的页面：不再给人看光秃秃的 404，换成「网址已换」兜底页
+  if (pathname.startsWith('/api/')) {
+    return sendJson(res, 404, { ok: false, error: 'not found' });
+  }
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const movedFile = path.join(PUBLIC_DIR, 'moved.html');
+    try {
+      if (fs.existsSync(movedFile)) {
+        return send(res, 200, 'text/html; charset=utf-8', fs.readFileSync(movedFile, 'utf8'));
+      }
+    } catch (_) {}
+  }
+
   return send(res, 404, 'text/plain; charset=utf-8', '404');
 }
 
