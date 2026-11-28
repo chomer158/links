@@ -1,76 +1,11 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>全部短链 · 鲸语短链</title>
-<link rel="stylesheet" href="./assets/style.css">
+<title>鲸语短链</title>
+<meta http-equiv="refresh" content="0;url=https://l.zhelishijibabangdeshequ.app/">
+<link rel="canonical" href="https://l.zhelishijibabangdeshequ.app/">
+<style>body{font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;background:#0e1117;color:#e6e9ef;display:grid;place-items:center;height:100vh;margin:0}a{color:#5b9dff}</style>
 </head><body>
-<nav class="nav"><div class="wrap">
-  <a class="brand" href="./"><span class="dot"></span>鲸语短链</a>
-  <a class="item" href="./">首页</a>
-  <a class="item on" href="./links.html">全部短链</a>
-  <a class="item" href="./stats.html">统计</a>
-  <a class="item" href="./new.html">管理</a>
-  <a class="item" href="./account.html">个人中心</a>
-
-  <a class="item" href="./about.html">关于</a>
-  <span class="spacer"></span>
-  <span class="tag" id="count">—</span>
-</div></nav>
-
-<main class="wrap" style="padding-top:30px">
-  <h1 style="font-size:24px;margin:0 0 6px">全部短链</h1>
-  <p style="color:var(--dim);margin:0 0 20px">点短码直接跳转，点「复制」拿到完整地址。右边的数字是<b>当天首次点击的人数</b>和累计首次。</p>
-  <input class="search" id="q" placeholder="搜一下…" autocomplete="off">
-  <div id="list"><div class="empty">读取中…</div></div>
-</main>
-
-<footer><div class="wrap">
-  <span>鲸语短链 · 托管在 GitHub Pages</span>
-  <span>短链指向第三方网站，内容不归本站</span>
-</div></footer>
-<div id="toast"></div>
-<style>
-.item .stat{text-align:center;min-width:52px;color:var(--dim);font-size:11.5px;line-height:1.3}
-.item .stat b{display:block;color:var(--fg);font-size:15px;font-weight:600}
-</style>
-<script src="./assets/count.js"></script>
-<script>
-const base = location.pathname.replace(/[^/]*$/, '');
-const toastEl = document.getElementById('toast');
-function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(toastEl._t);toastEl._t=setTimeout(()=>toastEl.classList.remove('on'),1500)}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-let all = [];
-function render(kw){
-  const k = (kw||'').trim().toLowerCase();
-  const list = k ? all.filter(x=>x.code.toLowerCase().includes(k)||x.url.toLowerCase().includes(k)||x.note.toLowerCase().includes(k)) : all;
-  const box = document.getElementById('list');
-  if(!list.length){ box.innerHTML = '<div class="empty">'+(all.length?'没匹配的':'还没有短链')+'</div>'; return; }
-  box.innerHTML = list.map(x=>`<div class="item">
-    <a class="code" href="${base}${esc(x.code)}">/${esc(x.code)}</a>
-    <div class="body"><a class="url" href="${esc(x.url)}" rel="noreferrer">${esc(x.url)}</a>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</div>
-    <div class="stat"><b id="t-${esc(x.code)}">–</b>今日</div>
-    <div class="stat"><b id="u-${esc(x.code)}">–</b>累计</div>
-    <button class="btn-mini" data-code="${esc(x.code)}">复制</button>
-  </div>`).join('');
-  list.forEach(loadCounts);
-}
-function loadCounts(x){
-  if (!window.WhaleCount) return;
-  WhaleCount.today(x.code).then(v => { const e = document.getElementById('t-' + x.code); if (e) e.textContent = v; });
-  WhaleCount.ever(x.code).then(v => { const e = document.getElementById('u-' + x.code); if (e) e.textContent = v; });
-}
-fetch(base+'links.json?t='+Date.now()).then(r=>r.json()).then(data=>{
-  all = Object.entries(data.links||{}).map(([code,v])=>({code,url:v.url,note:v.note||''}));
-  document.getElementById('count').textContent = all.length + ' 条';
-  render('');
-  document.getElementById('q').addEventListener('input', e=>render(e.target.value));
-  document.getElementById('list').addEventListener('click', async e=>{
-    const b = e.target.closest('button[data-code]');
-    if(!b) return;
-    const link = location.origin + base + b.dataset.code;
-    try{ await navigator.clipboard.writeText(link); toast('复制了：'+link); }
-    catch{ prompt('手动复制：', link); }
-  });
-}).catch(()=>{ document.getElementById('list').innerHTML = '<div class="empty">links.json 没读到</div>'; });
-</script>
+<p>这一页已经并进短链站了，正在带你过去…<br><a href="https://l.zhelishijibabangdeshequ.app/">点这里去鲸语短链</a></p>
+<script>location.replace('https://l.zhelishijibabangdeshequ.app/');</script>
 </body></html>
