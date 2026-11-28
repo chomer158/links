@@ -165,6 +165,7 @@ function readStats() {
   if (!statsCache.refUrl) statsCache.refUrl = {};
   if (!statsCache.utm) statsCache.utm = {};
   if (!statsCache.app) statsCache.app = {};
+  if (!statsCache.ignored) statsCache.ignored = {};
   if (!statsCache.visitLog) statsCache.visitLog = [];
   if (!statsCache.clickLog) statsCache.clickLog = [];
   return statsCache;
@@ -221,13 +222,14 @@ const guardBad = new Map();
 const pvSeen = new Map();
 
 // 明显是脚本/爬虫的 UA → 403；搜索引擎 bot 也拦（这站不想被收录）
-const BAD_UA = /(python-requests|python-urllib|curl\/|wget|httpie|scrapy|phantomjs|selenium|headlesschrome|go-http-client|java\/|okhttp|node-fetch|axios|libwww-perl|masscan|zgrab|nmap|sqlmap|nikto|acunetix|nuclei|dirbuster|gobuster|ffuf|wfuzz)/i;
-const BOT_UA = /(googlebot|bingbot|baiduspider|yandexbot|duckduckbot|bytespider|360spider|sogou spider)/i;
+const BAD_UA = /(python-requests|python-urllib|curl\/|wget|httpie|scrapy|phantomjs|selenium|headlesschrome|go-http-client|java\/|okhttp|node-fetch|axios|libwww-perl|masscan|zgrab|nmap|sqlmap|nikto|acunetix|nuclei|dirbuster|gobuster|ffuf|wfuzz|puppeteer|playwright)/i;
+const BOT_UA = /(googlebot|bingbot|baiduspider|yandexbot|duckduckbot|bytespider|360spider|sogou spider|bot\/|crawler|spider|scraper)/i;
 
 // 只放行站内真实存在的路径，其余一律 404 并记一笔（slug 单独判断）
 function pathLooksAllowed(p, slug) {
   if (p === '/' || p === '/robots.txt' || p === '/health' || p === '/favicon.ico') return true;
   if (p === '/admin' || p === '/admin/' || p === '/admin/stats' || p === '/admin/stats/') return true;
+  if (p === '/admin/login' || p === '/admin/logout') return true;
   if (p === '/index.html' || p === '/moved.html') return true;
   if (p.startsWith('/api/')) return true;
   if (p.startsWith('/uploads/')) return true;
@@ -358,16 +360,35 @@ function isMobileUA(req) {
   return /mobile|android|iphone|ipad|ipod|harmonyos|micromessenger/i.test(String(req.headers['user-agent'] || ''));
 }
 
+// 浏览器一定带 Accept: text/html；脚本、探测、预览抓取大多只带 */* 或没有
+function looksLikeBrowser(req) {
+  try {
+    const accept = String(req.headers['accept'] || '');
+    if (!/text\/html/i.test(accept)) return false;
+    if (!String(req.headers['user-agent'] || '').trim()) return false;
+    return true;
+  } catch (_) { return true; }
+}
+
 function recordVisit(req) {
   const h = visitorHash(req);
   const now = Date.now();
-  // 同一个访客 60 秒内刷多少次都只算一次，挡掉扫描器给 PV 灌水
-  const last = pvSeen.get(h);
-  if (last && now - last < 60 * 1000) return;
-  pvSeen.set(h, now);
-
   const s = readStats();
   const day = dayKey();
+
+  // 不像浏览器的访问只记「已忽略」，不占 PV/UV
+  if (!looksLikeBrowser(req)) {
+    if (!s.ignored) s.ignored = {};
+    s.ignored[day] = (s.ignored[day] || 0) + 1;
+    saveStatsSoon();
+    return;
+  }
+
+  // 同一个访客 30 分钟内刷多少次都只算一次，挡掉扫描器给 PV 灌水
+  const last = pvSeen.get(h);
+  if (last && now - last < 30 * 60 * 1000) return;
+  pvSeen.set(h, now);
+
   s.pv[day] = (s.pv[day] || 0) + 1;
   if (!s.uv[day]) s.uv[day] = [];
   if (s.uv[day].indexOf(h) < 0) s.uv[day].push(h);
@@ -490,6 +511,7 @@ function statsSummary() {
     todayUv: (s.uv[today] || []).length,
     yesterdayPv: s.pv[yesterday] || 0,
     yesterdayUv: (s.uv[yesterday] || []).length,
+    ignoredToday: (s.ignored && s.ignored[today]) || 0,
     trend: days.map(function (d) { return { day: d, pv: s.pv[d] || 0, uv: (s.uv[d] || []).length }; }),
     clicks: clicks,
     ref: refAll,
@@ -829,12 +851,73 @@ async function sendHome(req, res) {
   }
   const site = await readSite();
   try { recordVisit(req); } catch (_) {}
-  return send(res, 200, 'text/html; charset=utf-8', renderIndex(html, site, req));
+  const out = renderIndex(html, site, req).replace('</body>',
+    '<a href="/__hp" style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true" tabindex="-1" rel="nofollow">.</a></body>');
+  return send(res, 200, 'text/html; charset=utf-8', out);
 }
 
-// 管理页保护：data/admin-auth.json 里配了 {user, pass} 就要求 HTTP Basic 登录
+// 管理页保护：data/admin-auth.json 里配了 {user, pass} 就要求登录
 // 没配这个文件 = 不拦（老行为）
-async function checkAdminAuth(req, res) {
+// 登录方式：优先 cookie 会话（手机内置浏览器不弹 Basic 框，所以要有真登录页）；
+// 其次 HTTP Basic（老的弹框方式，留着兼容桌面浏览器）
+const adminSessions = new Map();
+const ADMIN_COOKIE = 'lp_admin';
+const ADMIN_MAX_AGE = 7 * 24 * 3600 * 1000;
+
+function readCookie(req, name) {
+  const raw = String(req.headers.cookie || '');
+  const parts = raw.split(';');
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i].trim();
+    const j = p.indexOf('=');
+    if (j > 0 && p.slice(0, j) === name) return decodeURIComponent(p.slice(j + 1));
+  }
+  return '';
+}
+function adminSessionValid(req) {
+  const t = readCookie(req, ADMIN_COOKIE);
+  if (!t) return false;
+  const exp = adminSessions.get(t);
+  if (!exp) return false;
+  if (exp < Date.now()) { adminSessions.delete(t); return false; }
+  return true;
+}
+function newAdminSession() {
+  const t = crypto.randomBytes(24).toString('hex');
+  adminSessions.set(t, Date.now() + ADMIN_MAX_AGE);
+  return t;
+}
+function safeNext(n) {
+  const s = String(n || '');
+  return (s.charAt(0) === '/' && s.charAt(1) !== '/') ? s : '/admin';
+}
+
+function loginPageHtml(next, error) {
+  const err = error ? '<p class="err">' + esc(error) + '</p>' : '';
+  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>登录 · 幻想乐园</title><style>' +
+    '*{box-sizing:border-box}' +
+    'body{margin:0;background:#f3f4f8;color:#171a22;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}' +
+    '.card{background:#fff;border:1px solid #e4e7ef;border-radius:16px;padding:26px 22px;width:100%;max-width:340px;box-shadow:0 20px 50px -30px rgba(20,30,60,.35)}' +
+    'h1{font-size:18px;margin:0 0 4px;display:flex;align-items:center;gap:8px}' +
+    'h1 i{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#5b6cff,#3cc8e6)}' +
+    '.sub{color:#6b7385;font-size:12.5px;margin:0 0 18px}' +
+    'label{display:block;font-size:12.5px;color:#6b7385;margin-bottom:12px}' +
+    'input{display:block;width:100%;margin-top:6px;font-size:16px;padding:11px 12px;border:1px solid #e4e7ef;border-radius:10px;background:#fbfcfe;outline:none}' +
+    'input:focus{border-color:#5b6cff;background:#fff}' +
+    'button{width:100%;margin-top:6px;padding:12px;font-size:15px;font-weight:600;color:#fff;background:linear-gradient(135deg,#5b6cff,#7c6cff);border:0;border-radius:10px;cursor:pointer}' +
+    '.err{color:#e05561;font-size:12.5px;margin:12px 0 0}' +
+    '</style></head><body><div class="card"><h1><i></i>幻想乐园</h1>' +
+    '<p class="sub">管理后台 · 请输入账号密码</p>' +
+    '<form method="post" action="/admin/login">' +
+    '<input type="hidden" name="next" value="' + esc(next) + '">' +
+    '<label>账号<input name="user" autocomplete="username" autocapitalize="off" required></label>' +
+    '<label>密码<input name="pass" type="password" autocomplete="current-password" required></label>' +
+    '<button type="submit">登录</button></form>' + err + '</div></body></html>';
+}
+
+async function checkAdminAuth(req, res, next) {
   let cfg = null;
   try {
     cfg = JSON.parse(await fsp.readFile(AUTH_FILE, 'utf8'));
@@ -842,6 +925,8 @@ async function checkAdminAuth(req, res) {
     return true;
   }
   if (!cfg || !cfg.user || !cfg.pass) return true;
+
+  if (adminSessionValid(req)) return true;
 
   const h = String(req.headers.authorization || '');
   if (h.slice(0, 6).toLowerCase() === 'basic ') {
@@ -852,12 +937,22 @@ async function checkAdminAuth(req, res) {
     } catch (_) { /* fallthrough */ }
   }
 
-  res.writeHead(401, {
-    'WWW-Authenticate': 'Basic realm="linkpage-admin", charset="UTF-8"',
-    'Content-Type': 'text/plain; charset=utf-8',
+  // API 仍回 401（前端 fetch 能识别）；页面请求给真登录页
+  const pathOnly = String(req.url || '').split('?')[0];
+  if (pathOnly.indexOf('/api/') === 0) {
+    res.writeHead(401, {
+      'WWW-Authenticate': 'Basic realm="linkpage-admin", charset="UTF-8"',
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store'
+    });
+    res.end('需要登录');
+    return false;
+  }
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store'
   });
-  res.end('需要登录');
+  res.end(loginPageHtml(safeNext(next), ''));
   return false;
 }
 
@@ -887,6 +982,14 @@ async function handle(req, res) {
     });
   }
 
+  // 蜜罐：页面里藏了一条看不见的链接，正常人不会点，顺着抓的爬虫一碰就封
+  if (pathname === '/__hp' || pathname === '/__hp/') {
+    guardBlocked.set(clientIp(req), Date.now() + 12 * 60 * 60 * 1000);
+    guardBadOnce(req);
+    console.log('[linkpage] 蜜罐命中 ' + clientIp(req));
+    return send(res, 404, 'text/plain; charset=utf-8', '404');
+  }
+
   let siteCfg = null;
   let slug = '';
   try {
@@ -910,6 +1013,47 @@ async function handle(req, res) {
     return send(res, 200, 'text/plain; charset=utf-8', 'User-agent: *\nDisallow: /\n');
   }
 
+  // 登录 / 登出（这两个入口本身不需要已登录）
+  if (pathname === '/admin/login') {
+    if (req.method === 'POST') {
+      let body = '';
+      try {
+        body = await new Promise(function (resolve, reject) {
+          const chunks = [];
+          let size = 0;
+          req.on('data', function (c) {
+            size += c.length;
+            if (size > 64 * 1024) { reject(new Error('too large')); req.destroy(); return; }
+            chunks.push(c);
+          });
+          req.on('end', function () { resolve(Buffer.concat(chunks).toString('utf8')); });
+          req.on('error', reject);
+        });
+      } catch (_) { body = ''; }
+      const q = new URLSearchParams(body);
+      const user = String(q.get('user') || '');
+      const pass = String(q.get('pass') || '');
+      const next = safeNext(q.get('next'));
+      let cfg = null;
+      try { cfg = JSON.parse(await fsp.readFile(AUTH_FILE, 'utf8')); } catch (_) {}
+      if (cfg && cfg.user && cfg.pass && user === cfg.user && pass === cfg.pass) {
+        const t = newAdminSession();
+        return send(res, 302, 'text/plain; charset=utf-8', '', {
+          Location: next,
+          'Set-Cookie': ADMIN_COOKIE + '=' + t + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + Math.floor(ADMIN_MAX_AGE / 1000)
+        });
+      }
+      return send(res, 401, 'text/html; charset=utf-8', loginPageHtml(next, '账号或密码不对'), { 'Cache-Control': 'no-store' });
+    }
+    return send(res, 302, 'text/plain; charset=utf-8', '', { Location: '/admin' });
+  }
+  if (pathname === '/admin/logout') {
+    return send(res, 302, 'text/plain; charset=utf-8', '', {
+      Location: '/admin',
+      'Set-Cookie': ADMIN_COOKIE + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'
+    });
+  }
+
   // 管理页要登录；API 里公开的只有 /api/site 的 GET、/api/track、/api/linkstatus
   let needAuth = pathname === '/admin' || pathname.startsWith('/admin/');
   if (!needAuth && pathname.startsWith('/api/')) {
@@ -918,7 +1062,7 @@ async function handle(req, res) {
     else needAuth = true;
   }
   if (needAuth) {
-    if (!(await checkAdminAuth(req, res))) return;
+    if (!(await checkAdminAuth(req, res, pathname + (url.search || '')))) return;
   }
 
   if (req.method === 'OPTIONS') {
@@ -965,6 +1109,16 @@ async function handle(req, res) {
   // 统计数据（管理页用）
   if (pathname === '/api/stats' && req.method === 'GET') {
     return sendJson(res, 200, statsSummary());
+  }
+
+  // 清空统计（数据脏了想重新开始）
+  if (pathname === '/api/stats/reset' && req.method === 'POST') {
+    const s = readStats();
+    s.pv = {}; s.uv = {}; s.clicks = {}; s.clickSeen = {};
+    s.ref = {}; s.refType = {}; s.refUrl = {}; s.utm = {}; s.app = {};
+    s.dev = {}; s.visitLog = []; s.clickLog = []; s.ignored = {};
+    saveStatsSoon();
+    return sendJson(res, 200, { ok: true });
   }
 
   // 前台用：缓存的链接状态
