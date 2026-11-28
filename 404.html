@@ -58,17 +58,16 @@ html.boot body{display:none!important}
       : (m.code ? ('没有 /' + m.code + ' 这个短码') : '短码是空的');
     document.getElementById('sub').textContent = m.err
       ? ('稍等再刷新一次（' + m.err + '）')
-      : '可能被删了，或者还没发布。下面这些是现在能用的：';
-    var box = document.getElementById('list');
-    if (m.err) { box.innerHTML = ''; }
-    else if (!m.all.length) { box.innerHTML = '<div class="empty">列表是空的</div>'; }
-    else {
-      box.innerHTML = m.all.map(function (x) {
-        return '<div class="item"><a class="code" href="' + m.base + esc(x.code) + '">/' + esc(x.code) + '</a>' +
-          '<div class="body"><a class="url" href="' + esc(x.url) + '" rel="noreferrer">' + esc(x.url) + '</a>' +
-          (x.note ? '<span class="note">' + esc(x.note) + '</span>' : '') + '</div></div>';
-      }).join('');
-    }
+      : '换个短码试试吧。';
+    // 陌生短码只回一句话，不列全表（不给爬虫把全部链接抄走的机会）
+    document.getElementById('list').innerHTML = '';
+    var nav = document.querySelector('nav');
+    if (nav) nav.style.display = 'none';
+    var foot = document.querySelector('footer');
+    if (foot) foot.style.display = 'none';
+    var t = document.getElementById('title');
+    t.style.marginTop = '22vh';
+    t.style.fontSize = '22px';
     document.documentElement.className = '';
   };
 })();
