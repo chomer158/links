@@ -49,6 +49,7 @@
   .bar .day{font-size:10.5px;color:var(--muted);white-space:nowrap;transform:scale(.92)}
   .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
   .row:last-child{border-bottom:0}
+  .sub-meta{font-size:11.5px;color:var(--muted);margin:-6px 0 8px;line-height:1.5}
   .row .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
   .row .barwrap{width:130px;height:8px;border-radius:99px;background:#eef1f8;overflow:hidden;flex:none}
   .row .barwrap i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
@@ -140,16 +141,6 @@
   </div>
 
   <div class="panel">
-    <h2>完整来源地址 <span class="hint">从哪个页面点进来的</span></h2>
-    <div id="refurls"></div>
-  </div>
-
-  <div class="panel">
-    <h2>UTM 标记 <span class="hint">链接里带 utm_source / medium / campaign 的访问</span></h2>
-    <div id="utms"></div>
-  </div>
-
-  <div class="panel">
     <h2>最近访问 <span class="hint">最近 30 次打开主页</span></h2>
     <div id="visitlog"></div>
   </div>
@@ -190,6 +181,33 @@ function shortRef(u) {
 var TYPE_LABEL = { direct: '直接访问', search: '搜索引擎', social: '社交平台', referral: '外链跳转', app: 'App 打开（推断）' };
 var TYPE_COLOR = { direct: '#94a3b8', search: '#22c55e', social: '#f59e0b', referral: '#5b6cff', app: '#ec4899' };
 var APP_LABEL = { wechat: '微信', qq: 'QQ', thunder: '迅雷', douyin: '抖音', alipay: '支付宝', weibo: '微博', uc: 'UC浏览器', quark: '夸克', baidu: '百度', dingtalk: '钉钉', feishu: '飞书', telegram: 'Telegram' };
+var HOST_LABEL = {
+  'zhelishijibabangdeshequ.app': '幻想乐园', 'f.zhelishijibabangdeshequ.app': '幻想乐园', 'l.zhelishijibabangdeshequ.app': '短链站',
+  'huajijiang.app': '羁绊社区', 'f.huajijiang.app': '幻想乐园', 'l.huajijiang.app': '短链站',
+  't.me': 'Telegram', 'telegram.org': 'Telegram',
+  'google.com': 'Google', 'baidu.com': '百度', 'weibo.com': '微博', 'zhihu.com': '知乎',
+  'douyin.com': '抖音', 'bilibili.com': 'B站'
+};
+// 来源显示成好懂的名字，不露网址
+function srcLabel(key) {
+  var k = String(key || '');
+  if (!k || k === 'direct') return '直接访问';
+  if (k.indexOf('app:') === 0) return (APP_LABEL[k.slice(4)] || k.slice(4)) + ' 打开';
+  if (k.indexOf('utm:') === 0) return k.slice(4);
+  var h = k.replace(/^www\./i, '').toLowerCase();
+  if (HOST_LABEL[h]) return HOST_LABEL[h];
+  var parts = h.split('.');
+  if (parts.length >= 2) {
+    var main = parts[parts.length - 2] || h;
+    return main.charAt(0).toUpperCase() + main.slice(1);
+  }
+  return h;
+}
+function srcLabelFromUrl(u) {
+  var s = String(u || '');
+  if (!s || s === 'direct') return '直接访问';
+  try { return srcLabel(new URL(s).hostname); } catch (_) { return srcLabel(s); }
+}
 
 function render(s) {
   document.getElementById('updated').textContent =
@@ -201,8 +219,7 @@ function render(s) {
     { k: '今日访客', v: s.todayUv, t: 'UV（按 IP+UA 去重）' },
     { k: '累计访客', v: s.totalUv, t: 'UV 合计' },
     { k: '昨日访问', v: s.yesterdayPv || 0, t: s.yesterday || '前一天' },
-    { k: '昨日访客', v: s.yesterdayUv || 0, t: 'UV（前一天）' },
-    { k: '已忽略访问', v: s.ignoredToday || 0, t: '不像浏览器的请求，不计入上面' }
+    { k: '昨日访客', v: s.yesterdayUv || 0, t: 'UV（前一天）' }
   ];
   document.getElementById('stats').innerHTML = stats.map(function (x) {
     return '<div class="stat"><div class="k">' + esc(x.k) + '</div>' +
@@ -239,15 +256,12 @@ function render(s) {
   } else {
     box.innerHTML = arr.map(function (x) {
       var w = Math.max(2, Math.round(x.total / maxC * 100));
-      var refs = Object.keys(x.byRef).sort(function (a, b) { return x.byRef[b] - x.byRef[a]; }).slice(0, 2);
-      var refTxt = refs.length ? refs.map(function (r) {
-        return (r === 'direct' ? '直接' : r) + ' ' + x.byRef[r];
-      }).join(' · ') : '';
-      var meta = '访客 ' + x.uv + ' · 最近 ' + fmtTime(x.lastAt) + (refTxt ? '<br>来源 ' + esc(refTxt) : '');
+      var topRef = Object.keys(x.byRef).sort(function (a, b) { return x.byRef[b] - x.byRef[a]; })[0];
+      var src = topRef ? ' · 主要来自' + srcLabel(topRef) : '';
       return '<div class="row"><div class="name" title="' + esc(x.key) + '">' + esc(x.key) + '</div>' +
         '<div class="barwrap"><i style="width:' + w + '%"></i></div>' +
-        '<div class="meta">' + meta + '</div>' +
-        '<div class="num">' + x.total + ' 次</div></div>';
+        '<div class="num">' + x.total + ' 次</div></div>' +
+        '<div class="sub-meta">访客 ' + x.uv + ' · 最近 ' + fmtTime(x.lastAt) + esc(src) + '</div>';
     }).join('');
   }
 
@@ -260,7 +274,7 @@ function render(s) {
     cbox.innerHTML = clog.slice(0, 30).map(function (x) {
       return '<div class="logline"><span class="t">' + esc(fmtTime(x.at)) + '</span>' +
         '<span class="k">' + esc(x.key) + '</span>' +
-        '<span class="r" title="' + esc(x.ref) + '">' + esc(shortRef(x.ref)) + '</span>' +
+        '<span class="r">' + esc(srcLabelFromUrl(x.ref)) + '</span>' +
         '<span class="tag">' + (x.dev === 'mobile' ? '手机' : '电脑') + '</span></div>';
     }).join('');
   }
@@ -293,10 +307,7 @@ function render(s) {
   } else {
     rbox.innerHTML = rarr.map(function (x) {
       var w = Math.max(2, Math.round(x.n / rmax * 100));
-      var label = x.key === 'direct' ? '直接访问 / 未知'
-        : x.key.indexOf('app:') === 0 ? 'App · ' + (APP_LABEL[x.key.slice(4)] || x.key.slice(4))
-        : x.key.indexOf('utm:') === 0 ? 'utm · ' + x.key.slice(4)
-        : x.key;
+      var label = srcLabel(x.key);
       return '<div class="row"><div class="name" title="' + esc(label) + '">' + esc(label) + '</div>' +
         '<div class="barwrap"><i style="width:' + w + '%"></i></div>' +
         '<div class="num">' + x.n + '</div></div>';
@@ -322,35 +333,6 @@ function render(s) {
     }
   }
 
-  // 完整来源 URL
-  var rurls = s.refUrl || {};
-  var uarr = Object.keys(rurls).map(function (k) { return { key: k, n: rurls[k] }; })
-    .sort(function (a, b) { return b.n - a.n; }).slice(0, 12);
-  var umax = uarr.length ? uarr[0].n : 1;
-  var ubox = document.getElementById('refurls');
-  if (!uarr.length) {
-    ubox.innerHTML = '<div class="empty">还没有带来源页面的访问（直接从收藏夹/输入网址打开不会带来源）。</div>';
-  } else {
-    ubox.innerHTML = uarr.map(function (x) {
-      var w = Math.max(2, Math.round(x.n / umax * 100));
-      return '<div class="row"><div class="name" title="' + esc(x.key) + '">' + esc(shortRef(x.key)) + '</div>' +
-        '<div class="barwrap"><i style="width:' + w + '%"></i></div>' +
-        '<div class="num">' + x.n + '</div></div>';
-    }).join('');
-  }
-
-  // UTM
-  var utm = s.utm || {};
-  var ukeys = Object.keys(utm).sort(function (a, b) { return utm[b] - utm[a]; });
-  var utmBox = document.getElementById('utms');
-  if (!ukeys.length) {
-    utmBox.innerHTML = '<div class="empty">还没有带 UTM 的访问。</div>';
-  } else {
-    utmBox.innerHTML = ukeys.map(function (k) {
-      return '<div class="row"><div class="name">' + esc(k) + '</div><div class="num">' + utm[k] + '</div></div>';
-    }).join('');
-  }
-
   // 最近访问
   var vlog = s.visitLog || [];
   var vbox = document.getElementById('visitlog');
@@ -359,8 +341,7 @@ function render(s) {
   } else {
     vbox.innerHTML = vlog.slice(0, 30).map(function (x) {
       return '<div class="logline"><span class="t">' + esc(fmtTime(x.at)) + '</span>' +
-        '<span class="k" title="' + esc(x.ref) + '">' + esc(shortRef(x.ref)) + '</span>' +
-        '<span class="tag">' + esc(TYPE_LABEL[x.type] || x.type) + '</span>' +
+        '<span class="k">' + esc(srcLabelFromUrl(x.ref)) + '</span>' +
         '<span class="tag">' + (x.dev === 'mobile' ? '手机' : '电脑') + '</span></div>';
     }).join('');
   }
