@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>网址换啦 · 幻想乐园</title>
+<meta name="referrer" content="no-referrer">
+<title>网址换啦</title>
 <style>
   :root{
-    --bg:#0b0e14; --bg2:#101623; --card:#151b26; --line:#242c3b;
-    --fg:#e8ebf2; --dim:#8b94a8; --accent:#5b9dff; --pink:#ff9ec4;
+    --bg:#0b0e14; --line:#242c3b; --fg:#e8ebf2; --dim:#8b94a8; --accent:#5b9dff; --pink:#ff9ec4;
   }
   *{box-sizing:border-box}
   html,body{margin:0;min-height:100%}
@@ -20,59 +20,35 @@
     color:var(--fg);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
     display:flex; align-items:center; justify-content:center;
-    padding:28px 16px 40px;
+    padding:28px 16px 44px;
   }
-  .box{width:100%;max-width:420px;text-align:center}
+  .box{width:100%;max-width:400px;text-align:center}
   .pic{
-    width:min(300px,72vw); height:auto; border-radius:22px;
-    border:1px solid var(--line);
-    box-shadow:0 24px 60px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.03) inset;
+    width:min(320px,78vw); height:auto; border-radius:20px;
+    border:1px solid var(--line); background:#fff;
+    box-shadow:0 24px 60px -30px rgba(0,0,0,.9);
     display:block; margin:0 auto 22px;
-    background:#0f141d;
   }
-  h1{font-size:22px;margin:0 0 8px;letter-spacing:.5px}
+  h1{font-size:22px;margin:0 0 10px;letter-spacing:.5px}
   h1 .hi{color:var(--pink)}
-  .sub{color:var(--dim);font-size:14px;line-height:1.75;margin:0 0 22px}
+  .sub{color:var(--dim);font-size:14px;line-height:1.85;margin:0}
   .sub b{color:var(--fg);font-weight:600}
-  .btn{
-    display:inline-block; text-decoration:none; color:#07101f;
-    background:linear-gradient(135deg,var(--accent),#7cc7ff);
-    padding:13px 26px; border-radius:14px; font-weight:700; font-size:15px;
-    box-shadow:0 14px 30px -14px rgba(91,157,255,.9);
+  .tip{
+    margin-top:18px; font-size:12.5px; color:#6b7a92;
+    border-top:1px dashed var(--line); padding-top:14px;
   }
-  .btn:active{transform:translateY(1px)}
-  .newurl{
-    display:block; margin:14px auto 0; color:var(--dim);
-    font-size:12.5px; font-family:Consolas,ui-monospace,monospace;
-    word-break:break-all;
-  }
-  .count{margin-top:18px;color:var(--dim);font-size:12.5px}
-  .count b{color:var(--accent)}
 </style>
 </head>
 <body>
   <div class="box">
-    <img class="pic" src="https://testingcf.jsdelivr.net/gh/chomer158/img@main/img/f2f499bc8de59d98.png" alt="大肥鱼举着牌子：网址换啦">
-    <h1>哎呀，这里没有东西了 <span class="hi">～</span></h1>
+    <img class="pic" src="https://testingcf.jsdelivr.net/gh/chomer158/img@main/img/4c1f86783017cee4.gif" alt="大肥鱼举着牌子：网址换啦">
+    <h1>网址换啦 <span class="hi">～</span></h1>
     <p class="sub">
-      幻想乐园换地址啦，旧链接先别用咯。<br>
-      新的在这里：<b>f.zhelishijibabangdeshequ.app</b>
+      幻想乐园搬走了，旧链接已经不能用咯。<br>
+      去搜一下 <b>你平时用的那个关键词</b>，<br>
+      新地址就藏在搜索结果里。
     </p>
-    <a class="btn" id="go" href="https://f.zhelishijibabangdeshequ.app/">带我去新地址 →</a>
-    <span class="newurl">https://f.zhelishijibabangdeshequ.app</span>
-    <div class="count"><b id="n">5</b> 秒后自动带你过去</div>
+    <div class="tip">这里只负责提醒，不再跳转啦</div>
   </div>
-<script>
-  var left = 5;
-  var n = document.getElementById('n');
-  var t = setInterval(function () {
-    left--;
-    n.textContent = left > 0 ? left : 0;
-    if (left <= 0) {
-      clearInterval(t);
-      location.replace('https://f.zhelishijibabangdeshequ.app/');
-    }
-  }, 1000);
-</script>
 </body>
 </html>
