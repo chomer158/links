@@ -162,31 +162,6 @@ document.getElementById('uptoken').addEventListener('click', () => {
   if (t.trim()) { try { localStorage.setItem(TOKEN_KEY, t.trim()); } catch {} toast('token 已保存'); }
 });
 
-function readAsDataURL(file){
-  return new Promise((ok, bad) => {
-    const r = new FileReader();
-    r.onload = () => ok(r.result);
-    r.onerror = () => bad(r.error || new Error('读不了这个文件'));
-    r.readAsDataURL(file);
-  });
-}
-// 电脑上打开时先试本机 8791（不用 token）；连不上再走 GitHub token
-async function tryLocal(dataUrl){
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 2500);
-    const r = await fetch('http://127.0.0.1:8791/api/imagehost/upload', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ data: dataUrl }),
-      signal: ctrl.signal
-    });
-    clearTimeout(timer);
-    if (!r.ok) return null;
-    const j = await r.json();
-    return j && j.ok ? j : null;
-  } catch { return null; }
-}
 function finishUpload(r){
   upMsg.innerHTML = '好了：<span class="uplink">' + esc(r.url) + '</span>';
   navigator.clipboard?.writeText(r.url).catch(()=>{});
@@ -199,16 +174,11 @@ upFile.addEventListener('change', async () => {
   if (!f) return;
   if (f.size > 25 * 1024 * 1024) { toast('图太大（上限 25MB）'); upFile.value = ''; return; }
   upMsg.textContent = '上传中…（' + kb(f.size) + '）';
-  let dataUrl = null;
-  try { dataUrl = await readAsDataURL(f); } catch (e) { upMsg.textContent = '读取失败：' + e.message; upFile.value = ''; return; }
-
-  const local = await tryLocal(dataUrl);
-  if (local) { finishUpload(local); upFile.value = ''; return; }
 
   let tok = getToken() || builtinToken();
   if (!tok) {
     tok = askToken();
-    if (!tok) { upMsg.textContent = '没连上本机，也没有可用的 token。'; upFile.value = ''; return; }
+    if (!tok) { upMsg.textContent = '没有可用的 token。'; upFile.value = ''; return; }
   }
   try {
     const r = await uploadOne(f, tok);
