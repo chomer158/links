@@ -8,7 +8,8 @@
   <a class="brand" href="./"><span class="dot"></span>鲸语短链</a>
   <a class="item" href="./">首页</a>
   <a class="item" href="./links.html">全部短链</a>
-  <a class="item" href="./new.html">加短链</a>
+  <a class="item" href="./stats.html">统计</a>
+  <a class="item" href="./new.html">管理</a>
   <a class="item on" href="./about.html">关于</a>
   <span class="spacer"></span>
   <span class="tag">GitHub Pages</span>
@@ -21,10 +22,13 @@
   <h2>怎么用</h2>
   <ul>
     <li>短码形如 <code>https://chomer158.github.io/links/bili</code>，访问就跳到目标页。</li>
-    <li>在<a href="./links.html">全部短链</a>里可以复制任意一条的完整地址。</li>
-    <li>加短链走<a href="./new.html">加短链</a>页：填好点按钮，会开一个 GitHub 申请页，你提交后本机服务两分钟内拉下来。</li>
-    <li>删除、改指向，还是在本机管理台 <code>http://127.0.0.1:8791/</code> 做。</li>
+    <li>在<a href="./links.html">全部短链</a>里可以复制任意一条的完整地址，旁边是今日首次点击和累计首次。</li>
+    <li>加、改指向、删除，都在<a href="./new.html">管理</a>页填：点按钮会开一个 GitHub 申请页，你提交后本机服务两分钟内执行。</li>
+    <li><a href="./stats.html">统计</a>页是近 7 天每天第一次点开的人数。</li>
   </ul>
+
+  <h2>点击是怎么算的</h2>
+  <p>短码跳转时，页面会往公开计数服务 <code>abacus.jasoncameron.dev</code> 打一个 1×1 的透明请求。同一个浏览器对同一个短码，一天只算一次，所以「今日」= 当天第一次点开它的人数，刷新不算、自己重复点也不算。没有 cookie 追踪，也没有把谁点了记下来——只有次数。</p>
 
   <h2>加短链为什么绕一圈</h2>
   <p>站点是纯静态的，GitHub Pages 只能读、不能写。页面没法自己落库，所以借 GitHub 的 issue 当申请单：页面只负责拼内容，提交那一下由你点，本机服务定时去收。只有主人的 GitHub 账号提的申请才会被采纳。</p>
