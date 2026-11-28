@@ -7,93 +7,32 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <title></title>
 <style>
-/* 跳转期间整页不画东西：只留一个底色，短码命中时你什么都看不见 */
+/* 中转期间整页不画东西：只留一个底色，短码命中时你什么都看不见 */
 html{background:#f7f8fa}
 @media (prefers-color-scheme:dark){html{background:#0b0e14}}
 html.boot body{display:none!important}
 </style>
-<script src="./assets/count.js"></script>
 <script>
 (function () {
-  var base = location.pathname.replace(/[^/]*$/, '');
-  var seg = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+  // GitHub Pages 只做中转：短码一律交给线上短链站。
+  // 目标网址不再写进公开的 links.json，所以这里不再读短码表。
+  var seg = '';
+  try { seg = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || ''); } catch (e) { seg = ''; }
   var code = seg.replace(/\.html?$/i, '');
-  var data = null, err = '';
-
-  // 同步拿一次短码表：命中就立刻 replace，页面还没开始画就已经走了
-  try {
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', base + 'links.json?t=' + Date.now(), false);
-    xhr.send(null);
-    if (xhr.status >= 200 && xhr.status < 300) data = JSON.parse(xhr.responseText);
-    else err = 'HTTP ' + xhr.status;
-  } catch (e) {
-    err = (e && e.message) || '读取失败';
-  }
-
-  var all = data ? Object.keys(data.links || {}).map(function (c) {
-    var v = data.links[c] || {};
-    return { code: c, url: v.url, note: v.note || '' };
-  }) : [];
-
-  var hit = all.filter(function (x) { return x.code.toLowerCase() === (code || '').toLowerCase(); })[0];
-  if (hit) {
-    try { if (window.WhaleCount) WhaleCount.firstClick(hit.code); } catch (e) {}
-    location.replace(hit.url);
+  var RESERVED = /^(index|links|stats|about|account|new|sites|imagehost|404|assets|favicon|apple-touch-icon)$/i;
+  if (/^[A-Za-z0-9_-]{1,32}$/.test(code) && !RESERVED.test(code)) {
+    location.replace('https://l.huajijiang.app/' + encodeURIComponent(code));
     return;
   }
-
-  // 没命中：先把要显示的内容挂起来，等 body 出来再画
-  window.__miss = { code: code, all: all, err: err, base: base };
-  window.__showMiss = function () {
-    var m = window.__miss;
-    var esc = function (s) {
-      return String(s).replace(/[&<>"']/g, function (c) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-      });
-    };
-    document.title = m.code ? '没有 /' + m.code + ' 这个短码 · 鲸语短链' : '短码是空的 · 鲸语短链';
-    document.getElementById('title').textContent = m.err
-      ? '短码表读不到'
-      : (m.code ? ('没有 /' + m.code + ' 这个短码') : '短码是空的');
-    document.getElementById('sub').textContent = m.err
-      ? ('稍等再刷新一次（' + m.err + '）')
-      : '换个短码试试吧。';
-    // 陌生短码只回一句话，不列全表（不给爬虫把全部链接抄走的机会）
-    document.getElementById('list').innerHTML = '';
-    var nav = document.querySelector('nav');
-    if (nav) nav.style.display = 'none';
-    var foot = document.querySelector('footer');
-    if (foot) foot.style.display = 'none';
-    var t = document.getElementById('title');
-    t.style.marginTop = '22vh';
-    t.style.fontSize = '22px';
-    document.documentElement.className = '';
-  };
+  document.documentElement.className = '';
+  document.title = '这个页面不在 · 鲸语短链';
 })();
 </script>
-</head><body>
-<nav class="nav"><div class="wrap">
-  <a class="brand" href="./"><span class="dot"></span>鲸语短链</a>
-  <a class="item" href="./">首页</a>
-  <a class="item" href="./links.html">全部短链</a>
-  <a class="item" href="./stats.html">统计</a>
-  <a class="item" href="./about.html">关于</a>
-  <span class="spacer"></span>
-  <span class="tag">GitHub Pages</span>
-</div></nav>
-
-<main class="wrap doc">
-  <h1 id="title">正在找这个短码…</h1>
-  <p class="lead" id="sub">马上就好</p>
-  <div id="list"></div>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg"></head>
+<body>
+<main style="font:15px/1.7 system-ui,'Microsoft YaHei',sans-serif;padding:18vh 24px;text-align:center;color:#5b6b7c">
+  <p style="font-size:20px;color:#2c3e50;margin:0 0 10px">这个页面不在。</p>
+  <p style="margin:0 0 22px">可能是短码少了一个字，也可能是它被主人收进了抽屉。</p>
+  <p style="margin:0"><a href="./" style="color:#2f9dff;text-decoration:none">回首页</a></p>
 </main>
-
-<footer><div class="wrap">
-  <span>鲸语短链 · 托管在 GitHub Pages</span>
-  <span>短链指向第三方网站，内容不归本站</span>
-</div></footer>
-<script>
-  if (window.__miss) window.__showMiss();
-</script>
 </body></html>
