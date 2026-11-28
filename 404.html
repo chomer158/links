@@ -1,11 +1,75 @@
 <!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>找不到这个短码 · 鲸语短链</title>
-<link id="css" rel="stylesheet" href="./assets/style.css">
+<html class="boot" lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>跳转中…</title>
+<style>
+/* 跳转期间整页不画东西：只留一个底色，短码命中时你什么都看不见 */
+html{background:#f7f8fa}
+@media (prefers-color-scheme:dark){html{background:#0b0e14}}
+html.boot body{display:none!important}
+</style>
+<script src="./assets/count.js"></script>
 <script>
-  // 404 页面会被挂在 /links/<任意路径> 下，手动修正一下静态资源路径
-  document.getElementById('css').href = location.pathname.replace(/[^/]*$/, '') + 'assets/style.css';
+(function () {
+  var base = location.pathname.replace(/[^/]*$/, '');
+  var seg = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+  var code = seg.replace(/\.html?$/i, '');
+  var data = null, err = '';
+
+  // 同步拿一次短码表：命中就立刻 replace，页面还没开始画就已经走了
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', base + 'links.json?t=' + Date.now(), false);
+    xhr.send(null);
+    if (xhr.status >= 200 && xhr.status < 300) data = JSON.parse(xhr.responseText);
+    else err = 'HTTP ' + xhr.status;
+  } catch (e) {
+    err = (e && e.message) || '读取失败';
+  }
+
+  var all = data ? Object.keys(data.links || {}).map(function (c) {
+    var v = data.links[c] || {};
+    return { code: c, url: v.url, note: v.note || '' };
+  }) : [];
+
+  var hit = all.filter(function (x) { return x.code.toLowerCase() === (code || '').toLowerCase(); })[0];
+  if (hit) {
+    try { if (window.WhaleCount) WhaleCount.firstClick(hit.code); } catch (e) {}
+    location.replace(hit.url);
+    return;
+  }
+
+  // 没命中：先把要显示的内容挂起来，等 body 出来再画
+  window.__miss = { code: code, all: all, err: err, base: base };
+  window.__showMiss = function () {
+    var m = window.__miss;
+    var esc = function (s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    };
+    document.title = m.code ? '没有 /' + m.code + ' 这个短码 · 鲸语短链' : '短码是空的 · 鲸语短链';
+    document.getElementById('title').textContent = m.err
+      ? '短码表读不到'
+      : (m.code ? ('没有 /' + m.code + ' 这个短码') : '短码是空的');
+    document.getElementById('sub').textContent = m.err
+      ? ('稍等再刷新一次（' + m.err + '）')
+      : '可能被删了，或者还没发布。下面这些是现在能用的：';
+    var box = document.getElementById('list');
+    if (m.err) { box.innerHTML = ''; }
+    else if (!m.all.length) { box.innerHTML = '<div class="empty">列表是空的</div>'; }
+    else {
+      box.innerHTML = m.all.map(function (x) {
+        return '<div class="item"><a class="code" href="' + m.base + esc(x.code) + '">/' + esc(x.code) + '</a>' +
+          '<div class="body"><a class="url" href="' + esc(x.url) + '" rel="noreferrer">' + esc(x.url) + '</a>' +
+          (x.note ? '<span class="note">' + esc(x.note) + '</span>' : '') + '</div></div>';
+      }).join('');
+    }
+    document.documentElement.className = '';
+  };
+})();
 </script>
 </head><body>
 <nav class="nav"><div class="wrap">
@@ -29,31 +93,7 @@
   <span>鲸语短链 · 托管在 GitHub Pages</span>
   <span>短链指向第三方网站，内容不归本站</span>
 </div></footer>
-<script src="./assets/count.js"></script>
 <script>
-const base = location.pathname.replace(/[^/]*$/, '');
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function main(){
-  const seg = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
-  const code = seg.replace(/\.html?$/i, '');
-  const r = await fetch(base + 'links.json?t=' + Date.now());
-  const data = await r.json();
-  const all = Object.entries(data.links || {}).map(([c, v]) => ({code: c, url: v.url, note: v.note || ''}));
-  const hit = all.find(x => x.code.toLowerCase() === (code || '').toLowerCase());
-  if (hit) {
-    document.getElementById('sub').textContent = '正在跳转…';
-    let counted = false;
-    try { counted = window.WhaleCount ? WhaleCount.firstClick(hit.code) : false; } catch (e) {}
-    // 计数是一张 1x1 图，给它一点时间发出去再跳
-    setTimeout(() => location.replace(hit.url), counted ? 260 : 0);
-    return;
-  }
-  document.getElementById('title').textContent = code ? ('没有 /' + code + ' 这个短码') : '短码是空的';
-  document.getElementById('sub').textContent = '可能被删了，或者还没发布。下面这些是现在能用的：';
-  document.getElementById('list').innerHTML = all.length
-    ? all.map(x => `<div class="item"><a class="code" href="${base}${esc(x.code)}">/${esc(x.code)}</a><div class="body"><a class="url" href="${esc(x.url)}" rel="noreferrer">${esc(x.url)}</a>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</div></div>`).join('')
-    : '<div class="empty">列表是空的</div>';
-}
-main().catch(() => { document.getElementById('title').textContent = '没读到短码表'; document.getElementById('sub').textContent = 'links.json 读不到，稍再刷新试试。'; });
+  if (window.__miss) window.__showMiss();
 </script>
 </body></html>

@@ -13,7 +13,12 @@
   }
 
   function beacon(url) {
-    try { var img = new Image(); img.src = url; } catch (e) {}
+    // keepalive：页面马上要跳走了，请求照样发得出去
+    try {
+      fetch(url, { keepalive: true, mode: 'no-cors', cache: 'no-store' }).catch(function () {});
+    } catch (e) {
+      try { var img = new Image(); img.src = url; } catch (e2) {}
+    }
   }
 
   // 记一次首次点击；返回 true 表示这次是今天第一次（调用方可稍微等一会儿再跳）
