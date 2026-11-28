@@ -7,8 +7,9 @@
 <div class="gate" id="gate">
   <div class="gate-box">
     <h2>管理页</h2>
-    <p>这个页面要口令。输一次，这台浏览器就记住。</p>
-    <input id="gate-pass" type="password" placeholder="口令" autocomplete="current-password">
+    <p>用幻想乐园后台那套账号密码登录。输一次，这台浏览器就记住。</p>
+    <input id="gate-user" type="text" placeholder="账号" autocomplete="username">
+    <input id="gate-pass" type="password" placeholder="密码" autocomplete="current-password">
     <button id="gate-go" type="button">进入</button>
     <p class="gate-err" id="gate-err"></p>
   </div>
@@ -298,9 +299,10 @@ setMode('add');
 <script>
 /* 口令闸门：只挡懒得翻源码的人，静态站做不了真鉴权 */
 (function () {
-  var PASS_HASH = '7359e9a355a2cede883b3c2f0b66d4477e49ecc5fdb25689e190eb8d41404531';
+  var AUTH_HASH = '4a5be21c7de2d7f4296debff3d16edf3ea7aaec74d9a8f4f53e8ec8bcfd93f6e';
   var KEY = 'wl-admin-ok';
   var gate = document.getElementById('gate');
+  var user = document.getElementById('gate-user');
   var input = document.getElementById('gate-pass');
   var err = document.getElementById('gate-err');
   var btn = document.getElementById('gate-go');
@@ -316,16 +318,16 @@ setMode('add');
   }
   function lock() {
     document.body.classList.add('locked');
-    setTimeout(function () { if (input) input.focus(); }, 50);
+    setTimeout(function () { if (user) user.focus(); }, 50);
   }
 
-  if (localStorage.getItem(KEY) === PASS_HASH) unlock(); else lock();
+  if (localStorage.getItem(KEY) === AUTH_HASH) unlock(); else lock();
 
   btn.addEventListener('click', function () {
     err.textContent = '';
-    sha(input.value || '').then(function (h) {
-      if (h === PASS_HASH) { localStorage.setItem(KEY, h); unlock(); }
-      else { err.textContent = '口令不对'; input.value = ''; input.focus(); }
+    sha((user.value || '').trim() + ':' + (input.value || '')).then(function (h) {
+      if (h === AUTH_HASH) { localStorage.setItem(KEY, h); unlock(); }
+      else { err.textContent = '账号或密码不对'; input.value = ''; input.focus(); }
     }).catch(function () { err.textContent = '这个浏览器不支持校验（换个浏览器试试）'; });
   });
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') btn.click(); });
