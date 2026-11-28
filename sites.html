@@ -35,6 +35,12 @@
 </head><body>
 <nav class="nav"><div class="wrap">
   <a class="brand" href="./sites.html"><span class="dot"></span>站点目录</a>
+  <a class="item" href="./">首页</a>
+  <a class="item" href="./links.html">全部短链</a>
+  <a class="item" href="./stats.html">统计</a>
+  <a class="item" href="./new.html">管理</a>
+  <a class="item" href="./account.html">个人中心</a>
+  <a class="item" href="./about.html">关于</a>
   <span class="spacer"></span>
   <span class="tag">实时检测</span>
 </div></nav>
@@ -86,48 +92,67 @@ function setState(card, res) {
   st.textContent = res.ok ? (res.latency + 'ms') : (res.reason === 'timeout' ? '超时' : '打不开');
 }
 
+let cards = [];
+let lastKey = '';
+
 async function run() {
   if (running) return;
   running = true;
-  const data = await (await fetch(base + 'sites.json?t=' + Date.now())).json();
-  const sites = data.sites || [];
-  if (!sites.length) { grid.innerHTML = '<div class="empty">还没有配置站点</div>'; running = false; return; }
+  try {
+    const data = await (await fetch(base + 'sites.json?t=' + Date.now())).json();
+    const sites = data.sites || [];
+    if (!sites.length) { grid.innerHTML = '<div class="empty">还没有配置站点</div>'; return; }
 
-  grid.innerHTML = sites.map((s) => `
-    <a class="site" href="${esc(s.url)}" target="_blank" rel="noreferrer">
-      <div class="row1">
-        <span class="dot"></span>
-        <span class="name">${esc(s.name)}</span>
-        <span class="state">检测中…</span>
-      </div>
-      <div class="host">${esc(hostOf(s.url))}</div>
-      ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
-      <span class="open">打开 ↗</span>
-    </a>`).join('');
-
-  const cards = [...grid.querySelectorAll('.site')];
-  let ok = 0;
-  const probeAll = sites.map(async (s, i) => {
-    const card = cards[i];
-    // https 页面不能请求 http，直接标成「本机」
-    const mixed = location.protocol === 'https:' && s.url.startsWith('http://');
-    if (mixed) {
-      card.querySelector('.dot').className = 'dot na';
-      const st = card.querySelector('.state');
-      st.textContent = '需 https 才能测';
-      st.title = '这个站是 http，而本页是 https，浏览器不允许 https 页面去请求 http 地址；不是它掉线';
-      return;
+    const key = sites.map((s) => s.name + '|' + s.url).join(';');
+    if (key !== lastKey) {
+      grid.innerHTML = sites.map((s) => `
+        <a class="site" href="${esc(s.url)}" target="_blank" rel="noreferrer">
+          <div class="row1">
+            <span class="dot"></span>
+            <span class="name">${esc(s.name)}</span>
+            <span class="state">检测中…</span>
+          </div>
+          <div class="host">${esc(hostOf(s.url))}</div>
+          ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
+          <span class="open">打开 ↗</span>
+        </a>`).join('');
+      cards = [...grid.querySelectorAll('.site')];
+      lastKey = key;
+    } else {
+      // 只重置状态文字，不重建 DOM——每 30 秒整页重排会看着“到处跳”
+      cards.forEach((card) => {
+        card.querySelector('.dot').className = 'dot';
+        const st = card.querySelector('.state');
+        st.className = 'state';
+        st.textContent = '检测中…';
+        st.title = '';
+      });
     }
-    const res = await probe(s.url, 6000);
-    if (res.ok) ok++;
-    setState(card, res);
-  });
-  await Promise.all(probeAll);
 
-  const now = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-  sumEl.innerHTML = `<b>${ok}</b> / ${sites.length} 在线`;
-  footEl.textContent = `上次检测 ${now} · 每 30 秒自动刷新 · 检测用的是你当前这台设备的网络`;
-  running = false;
+    let ok = 0;
+    await Promise.all(sites.map(async (s, i) => {
+      const card = cards[i];
+      if (!card) return;
+      // https 页面不能请求 http，直接标成「需 https」
+      const mixed = location.protocol === 'https:' && s.url.startsWith('http://');
+      if (mixed) {
+        card.querySelector('.dot').className = 'dot na';
+        const st = card.querySelector('.state');
+        st.textContent = '需 https 才能测';
+        st.title = '这个站是 http，而本页是 https，浏览器不允许 https 页面去请求 http 地址；不是它掉线';
+        return;
+      }
+      const res = await probe(s.url, 6000);
+      if (res.ok) ok++;
+      setState(card, res);
+    }));
+
+    const now = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    sumEl.innerHTML = `<b>${ok}</b> / ${sites.length} 在线`;
+    footEl.textContent = `上次检测 ${now} · 每 30 秒自动刷新 · 检测用的是你当前这台设备的网络`;
+  } finally {
+    running = false;
+  }
 }
 
 document.getElementById('refresh').addEventListener('click', () => {
