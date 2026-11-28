@@ -51,6 +51,7 @@
       <input id="note" placeholder="以后自己看得懂就行" autocomplete="off">
     </label>
     <div class="preview" id="preview">短链会生成在这里</div>
+    <div class="mode" id="mode">检测本机直连…</div>
     <div class="btns">
       <button class="btn primary" id="go">去 GitHub 提交</button>
       <button class="btn ghost" id="copy-json">复制 JSON</button>
@@ -92,6 +93,9 @@
 .preview{background:#0d131d;border:1px dashed var(--line);border-radius:10px;padding:11px 13px;color:var(--dim);font-family:Consolas,ui-monospace,monospace;font-size:13px;margin-bottom:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .preview.ok{color:var(--accent2);border-color:#2b4a44}
 .preview.bad{color:#ff8a8a;border-color:#4a2b2b}
+.mode{font-size:12.5px;color:var(--dim);margin:-6px 0 12px}
+.mode.ok{color:#7ee0c0}
+.mode.no{color:#8b94a8}
 .hint{color:var(--dim);font-size:12.5px;margin:12px 0 0}
 .tabs{display:flex;gap:8px;margin:6px 0 14px}
 .tab{background:#151b26;border:1px solid var(--line);color:var(--dim);border-radius:10px;padding:8px 18px;font:inherit;cursor:pointer}
@@ -122,6 +126,7 @@ const el = (id) => document.getElementById(id);
 let REPO = 'chomer158/links';
 let PUBLIC_BASE = '';
 let MODE = 'add';
+let LOCAL_OK = false;
 
 fetch(base + 'links.json?t=' + Date.now()).then(r => r.json()).then(d => {
   if (d.repo) REPO = d.repo;
@@ -144,7 +149,7 @@ function setMode(m) {
   el('wrap-note').style.display = hideText ? 'none' : '';
   el('code-req').textContent = m === 'add' ? '可空，自动生成' : '必填';
   el('url-req').textContent = m === 'update' ? '必填（新地址）' : '必填';
-  const labels = { delete: '去 GitHub 申请删除', rotate: '去 GitHub 申请换码', update: '去 GitHub 申请修改', add: '去 GitHub 提交' };
+  const labels = { delete: '删除', rotate: '换成新短码', update: '保存修改', add: '生成短链' };
   el('go').textContent = labels[m] || labels.add;
   el('dice').style.display = m === 'add' ? '' : 'none';
   refresh();
@@ -216,16 +221,20 @@ el('go').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = '处理中…';
 
-  // 先试本机直连（同一台电脑上打开时），失败再走 GitHub 申请
-  try {
-    const j = await localOp(p);
-    showResult(j);
-    el('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    return;
-  } catch (e) {
-    // 本机不可达，回落到 issue 流程
-    el('hint').textContent = '本机没连上（' + (e && e.message ? e.message : '未知原因') + '），已切到 GitHub 申请单。';
-  } finally {
+  // 页面加载时已经探过本机：能用就直连，不能用就直接走申请页（不再干等）
+  if (LOCAL_OK) {
+    try {
+      const j = await localOp(p);
+      showResult(j);
+      el('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    } catch (e) {
+      el('hint').textContent = '本机没连上（' + (e && e.message ? e.message : '未知原因') + '），已切到 GitHub 申请单。';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = old;
+    }
+  } else {
     btn.disabled = false;
     btn.textContent = old;
   }
@@ -234,6 +243,24 @@ el('go').addEventListener('click', async () => {
   const title = '[link] ' + (p.code || 'add');
   window.open('https://github.com/' + REPO + '/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body), '_blank', 'noopener');
 });
+
+async function probeLocal() {
+  const box = el('mode');
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 1500);
+    const r = await fetch('http://127.0.0.1:8791/health', { signal: ctrl.signal });
+    clearTimeout(t);
+    LOCAL_OK = r.ok;
+  } catch (e) {
+    LOCAL_OK = false;
+  }
+  box.className = 'mode ' + (LOCAL_OK ? 'ok' : 'no');
+  box.textContent = LOCAL_OK
+    ? '⚡ 本机直连已就绪：点一下直接建，不用开申请页'
+    : '☁ 本机没连上：点击会开 GitHub 申请页（用手机打开时就是这样）';
+}
+probeLocal();
 
 function localOp(payloadObj) {
   const attempt = new Promise((resolve, reject) => {
