@@ -21,13 +21,17 @@
 
   <div class="tabs" id="tabs">
     <button class="tab on" data-mode="add">添加</button>
+    <button class="tab" data-mode="rotate">换短码</button>
     <button class="tab" data-mode="update">改指向</button>
     <button class="tab" data-mode="delete">删除</button>
   </div>
 
   <div class="form">
     <label id="wrap-code">短码 <span class="req" id="code-req">可空，自动生成</span>
-      <input id="code" placeholder="比如 bili" autocomplete="off" list="codes">
+      <div class="code-row">
+        <input id="code" placeholder="比如 bili" autocomplete="off" list="codes">
+        <button type="button" class="dice" id="dice" title="随机生成一个短码">🎲 随机</button>
+      </div>
       <datalist id="codes"></datalist>
     </label>
     <label id="wrap-url">目标网址 <span class="req" id="url-req">必填</span>
@@ -44,9 +48,10 @@
     <p class="hint" id="hint">需要登录 GitHub（chomer158 的号）。提交完不用等页面刷新，回到「全部短链」看就行。</p>
   </div>
 
-  <h2>三种操作</h2>
+  <h2>四种操作</h2>
   <ul>
-    <li><b>添加</b>：短码留空就自动生成；短码撞了会回帖告诉你。</li>
+    <li><b>添加</b>：短码留空就自动生成；也可以点「🎲 随机」立刻填一个好记又随机的码。</li>
+    <li><b>换短码</b>：填旧短码，系统给它换一个随机新码，旧码立刻失效——链接被盯上时用这个。</li>
     <li><b>改指向</b>：填要改的短码 + 新网址，备注留空就不动。</li>
     <li><b>删除</b>：只填短码。删了以后旧链接会跳到「没有这个短码」那个页。</li>
   </ul>
@@ -66,6 +71,10 @@
 .form label{display:block;font-size:13px;color:var(--dim);margin-bottom:14px}
 .form input{display:block;width:100%;margin-top:6px;background:#0d131d;border:1px solid var(--line);border-radius:10px;color:var(--fg);padding:10px 13px;font:inherit}
 .form input:focus{outline:none;border-color:var(--accent)}
+.code-row{display:flex;gap:8px;align-items:center;margin-top:6px}
+.code-row input{margin-top:0;flex:1}
+.dice{flex:0 0 auto;background:#1e2635;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:9px 12px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.dice:hover{border-color:var(--accent)}
 .req{color:var(--accent);font-size:12px;margin-left:4px}
 .opt{color:#5f6a7f;font-size:12px;margin-left:4px}
 .preview{background:#0d131d;border:1px dashed var(--line);border-radius:10px;padding:11px 13px;color:var(--dim);font-family:Consolas,ui-monospace,monospace;font-size:13px;margin-bottom:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -99,11 +108,14 @@ function fillCodes(links) {
 function setMode(m) {
   MODE = m;
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-  el('wrap-url').style.display = m === 'delete' ? 'none' : '';
-  el('wrap-note').style.display = m === 'delete' ? 'none' : '';
+  const hideText = m === 'delete' || m === 'rotate';
+  el('wrap-url').style.display = hideText ? 'none' : '';
+  el('wrap-note').style.display = hideText ? 'none' : '';
   el('code-req').textContent = m === 'add' ? '可空，自动生成' : '必填';
   el('url-req').textContent = m === 'update' ? '必填（新地址）' : '必填';
-  el('go').textContent = m === 'delete' ? '去 GitHub 申请删除' : (m === 'update' ? '去 GitHub 申请修改' : '去 GitHub 提交');
+  const labels = { delete: '去 GitHub 申请删除', rotate: '去 GitHub 申请换码', update: '去 GitHub 申请修改', add: '去 GitHub 提交' };
+  el('go').textContent = labels[m] || labels.add;
+  el('dice').style.display = m === 'add' ? '' : 'none';
   refresh();
 }
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
@@ -114,9 +126,16 @@ function payload() {
   const note = el('note').value.trim();
   const o = { action: MODE };
   if (code) o.code = code;
-  if (MODE !== 'delete' && url) o.url = url;
-  if (MODE !== 'delete' && note) o.note = note;
+  if (MODE !== 'delete' && MODE !== 'rotate' && url) o.url = url;
+  if (MODE !== 'delete' && MODE !== 'rotate' && note) o.note = note;
   return o;
+}
+
+function randomCode() {
+  const A = 'abcdefghijkmnpqrstuvwxyz23456789';
+  let s = '';
+  for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)];
+  return s;
 }
 
 function refresh() {
@@ -125,6 +144,9 @@ function refresh() {
   let msg = '', ok = false;
   if (MODE === 'delete') {
     msg = code ? '删掉 /' + code + '（会先检查它还在不在）' : '填要删的短码';
+    ok = !!code;
+  } else if (MODE === 'rotate') {
+    msg = code ? '把 /' + code + ' 换成一个随机新码（旧码立刻失效）' : '填要换掉的旧短码';
     ok = !!code;
   } else {
     const url = el('url').value.trim();
@@ -144,13 +166,19 @@ function refresh() {
 }
 ['code', 'url', 'note'].forEach(id => el(id).addEventListener('input', refresh));
 
+el('dice').addEventListener('click', () => {
+  el('code').value = randomCode();
+  refresh();
+});
+
 el('go').addEventListener('click', () => {
   const p = payload();
   if (!p.code && p.action !== 'add') { alert('先填短码'); return; }
-  if (p.action !== 'delete') {
+  if (p.action !== 'delete' && p.action !== 'rotate') {
     try { new URL(p.url || ''); } catch { alert('网址不合法，检查一下'); return; }
   }
   if (p.action === 'delete' && !confirm('确定申请删除 /' + p.code + ' ？')) return;
+  if (p.action === 'rotate' && !confirm('确定给 /' + p.code + ' 换一个新短码？旧码会立刻失效。')) return;
   const body = '请执行下面这条短链操作：\n\n```json\n' + JSON.stringify(p, null, 2) + '\n```\n\n<!-- 提交后本机服务会自动处理 -->';
   const title = '[link] ' + (p.code || 'add');
   window.open('https://github.com/' + REPO + '/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body), '_blank', 'noopener');
