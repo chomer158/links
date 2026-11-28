@@ -117,7 +117,9 @@ async function run() {
     const mixed = location.protocol === 'https:' && s.url.startsWith('http://');
     if (mixed) {
       card.querySelector('.dot').className = 'dot na';
-      card.querySelector('.state').textContent = '本机 / http';
+      const st = card.querySelector('.state');
+      st.textContent = '需 https 才能测';
+      st.title = '这个站是 http，而本页是 https，浏览器不允许 https 页面去请求 http 地址；不是它掉线';
       return;
     }
     const res = await probe(s.url, 6000);
