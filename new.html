@@ -223,6 +223,7 @@ el('go').addEventListener('click', async () => {
     return;
   } catch (e) {
     // 本机不可达，回落到 issue 流程
+    el('hint').textContent = '本机没连上（' + (e && e.message ? e.message : '未知原因') + '），已切到 GitHub 申请单。';
   } finally {
     btn.disabled = false;
     btn.textContent = old;
@@ -234,7 +235,7 @@ el('go').addEventListener('click', async () => {
 });
 
 function localOp(payloadObj) {
-  return new Promise((resolve, reject) => {
+  const attempt = new Promise((resolve, reject) => {
     const ctrl = new AbortController();
     const t = setTimeout(() => { ctrl.abort(); reject(new Error('本机没响应')); }, 2500);
     fetch('http://127.0.0.1:8791/api/op', {
@@ -249,6 +250,9 @@ function localOp(payloadObj) {
       resolve(j);
     }).catch((e) => { clearTimeout(t); reject(e); });
   });
+  // 有些浏览器会把跨到本机的请求挂住（等"允许访问本地设备"），这里兜一个总超时
+  const guard = new Promise((_, reject) => setTimeout(() => reject(new Error('本机连接超时')), 3200));
+  return Promise.race([attempt, guard]);
 }
 
 function showResult(j) {

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>鲸语图床 · 已上传的图</title>
+<link rel="stylesheet" href="./assets/style.css">
+<style>
+  .top{margin:26px 0 18px}
+  .top h1{font-size:22px;margin:0 0 6px}
+  .top .sub{color:var(--dim);font-size:13.5px;margin:0}
+  .top .sub code{font-size:.92em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:40px}
+  .pic{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color .15s,transform .15s}
+  .pic:hover{border-color:#33415a;transform:translateY(-1px)}
+  .pic .thumb{display:block;width:100%;height:150px;object-fit:cover;background:#0d131d}
+  .pic .meta{padding:8px 10px;font-size:11.5px;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+  .pic .meta b{color:var(--fg);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Consolas,ui-monospace,monospace}
+  .pic .open{position:absolute;top:8px;right:8px;background:rgba(11,14,20,.78);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:12px;opacity:0;transition:opacity .15s}
+  .pic:hover .open{opacity:1}
+  .empty{grid-column:1/-1;color:var(--dim);text-align:center;padding:50px 0;border:1px dashed var(--line);border-radius:14px}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#1d2534;border:1px solid var(--line);color:var(--fg);padding:9px 16px;border-radius:10px;opacity:0;transition:.18s;pointer-events:none;font-size:13px;z-index:20}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head><body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="./imagehost.html"><span class="dot"></span>鲸语图床</a>
+  <a class="item" href="./sites.html">我的站点</a>
+  <a class="item" href="./">鲸语短链</a>
+  <span class="spacer"></span>
+  <span class="tag" id="sum">读取中…</span>
+</div></nav>
+
+<main class="wrap">
+  <div class="top">
+    <h1>鲸语图床</h1>
+    <p class="sub">图都存在 <code>github.com/chomer158/img</code>，走 jsDelivr CDN。点一张复制它的链接，右上角「↗」看原图。</p>
+  </div>
+  <div class="grid" id="grid"><div class="empty">读取中…</div></div>
+</main>
+
+<footer><div class="wrap">
+  <span>鲸语图床 · GitHub + jsDelivr</span>
+  <span>上传走本机 8791 管理页或 linkpage 后台</span>
+</div></footer>
+<div id="toast"></div>
+
+<script>
+const REPO = 'chomer158/img';
+const DIR = 'img';
+const CDNS = [
+  'https://testingcf.jsdelivr.net/gh/' + REPO + '@main/' + DIR + '/',
+  'https://gcore.jsdelivr.net/gh/' + REPO + '@main/' + DIR + '/',
+  'https://fastly.jsdelivr.net/gh/' + REPO + '@main/' + DIR + '/',
+  'https://cdn.jsdelivr.net/gh/' + REPO + '@main/' + DIR + '/'
+];
+const grid = document.getElementById('grid');
+const sumEl = document.getElementById('sum');
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function kb(n){ return n > 1024*1024 ? (n/1024/1024).toFixed(1)+' MB' : Math.max(1,Math.round(n/1024))+' KB' }
+function toast(t){ toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>toastEl.classList.remove('on'), 1600); }
+function copy(t){
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(t).then(()=>toast('已复制链接'),()=>toast('复制失败，长按图片看地址'));
+  } else {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('已复制链接'); } catch { toast('复制失败'); }
+    ta.remove();
+  }
+}
+
+async function load(){
+  try {
+    const r = await fetch('https://api.github.com/repos/' + REPO + '/contents/' + DIR + '?ref=main', {cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const list = (await r.json()).filter(x => x.type === 'file');
+    if (!list.length) { grid.innerHTML = '<div class="empty">图床还是空的</div>'; sumEl.textContent = '0 张'; return; }
+    list.sort((a,b)=>a.name.localeCompare(b.name));
+    const total = list.reduce((n,x)=>n+(x.size||0),0);
+    sumEl.textContent = list.length + ' 张 · ' + kb(total);
+    grid.innerHTML = list.map((f) => {
+      const url = CDNS[0] + encodeURIComponent(f.name);
+      return '<div class="pic" data-url="' + esc(url) + '" data-name="' + esc(f.name) + '">' +
+        '<img class="thumb" loading="lazy" src="' + esc(url) + '" alt="' + esc(f.name) + '" data-i="0">' +
+        '<a class="open" href="' + esc(url) + '" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">↗</a>' +
+        '<div class="meta"><b title="' + esc(f.name) + '">' + esc(f.name.slice(0,10)) + '</b><span>' + kb(f.size||0) + '</span></div>' +
+      '</div>';
+    }).join('');
+    grid.querySelectorAll('.pic').forEach(el => {
+      el.addEventListener('click', () => copy(el.dataset.url));
+    });
+    grid.querySelectorAll('img.thumb').forEach(img => {
+      img.addEventListener('error', () => {
+        const pic = img.closest('.pic');
+        let i = Number(img.dataset.i || 0) + 1;
+        if (i < CDNS.length) {
+          img.dataset.i = i;
+          img.src = CDNS[i] + encodeURIComponent(pic.dataset.name);
+          pic.dataset.url = CDNS[i] + encodeURIComponent(pic.dataset.name);
+        }
+      });
+    });
+  } catch (e) {
+    grid.innerHTML = '<div class="empty">读不到图床列表：' + esc(e.message) + '<br>GitHub API 可能限流了，过一两分钟刷新试试</div>';
+    sumEl.textContent = '读取失败';
+  }
+}
+load();
+</script>
+</body></html>

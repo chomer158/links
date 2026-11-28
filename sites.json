@@ -4,8 +4,8 @@
     { "name": "羁绊社区", "url": "https://huajijiang.app", "note": "主站" },
     { "name": "幻想乐园（线上）", "url": "http://35.74.25.186:8792/admin", "note": "管理页 · 要登录" },
     { "name": "幻想乐园（前台）", "url": "http://35.74.25.186:8792/liminghao", "note": "展示页 · 给别人看" },
-    { "name": "鲸语短链", "url": "https://chomer158.github.io/links/", "note": "GitHub Pages" },
-    { "name": "本机管理台", "url": "http://127.0.0.1:8791/", "note": "只在这台电脑上" },
+    { "name": "鲸语图床", "url": "https://chomer158.github.io/links/imagehost.html", "note": "已上传的图 · 点图复制链接" },
+    { "name": "本机管理台", "url": "http://127.0.0.1:8791/", "note": "短链管理 · 只在这台电脑上" },
     { "name": "本机幻想乐园", "url": "http://127.0.0.1:8792/huanxiang", "note": "只在这台电脑上" }
   ]
 }
