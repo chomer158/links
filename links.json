@@ -1,8 +1,13 @@
 {
-  "updatedAt": "2026-11-28T03:38:53.886Z",
+  "updatedAt": "2026-11-28T03:39:19.027Z",
   "repo": "chomer158/links",
   "site": "https://chomer158.github.io/links/",
   "links": {
+    "demo": {
+      "url": "https://example.com/a",
+      "note": "测试",
+      "at": "2026-11-28T03:39:16.363Z"
+    },
     "dsh": {
       "url": "http://127.0.0.1:50648/",
       "note": "DSH 控制台",
