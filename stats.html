@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>点击统计 · 鲸语短链</title>
+<link rel="stylesheet" href="./assets/style.css">
+</head><body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="./"><span class="dot"></span>鲸语短链</a>
+  <a class="item" href="./">首页</a>
+  <a class="item" href="./links.html">全部短链</a>
+  <a class="item on" href="./stats.html">统计</a>
+  <a class="item" href="./new.html">管理</a>
+  <a class="item" href="./about.html">关于</a>
+  <span class="spacer"></span>
+  <span class="tag">近 7 天</span>
+</div></nav>
+
+<main class="wrap" style="padding-top:30px">
+  <h1 style="font-size:24px;margin:0 0 6px">点击统计</h1>
+  <p style="color:var(--dim);margin:0 0 8px">数字是<b>当天第一次点开的人数</b>——同一个浏览器一天只算一次，刷新不算。鼠标停在数字上能看到是谁点的（这里没有谁是，只有次数）。</p>
+  <p style="color:var(--dim);margin:0 0 20px;font-size:12.5px">数据来自公开计数服务 abacus.jasoncameron.dev，页面加载时现取，可能有几秒缓存。</p>
+  <div id="table"><div class="empty">读取中…</div></div>
+</main>
+
+<footer><div class="wrap">
+  <span>鲸语短链 · 托管在 GitHub Pages</span>
+  <span>短链指向第三方网站，内容不归本站</span>
+</div></footer>
+<style>
+.stats{border:1px solid var(--line);border-radius:var(--radius);overflow:auto;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:620px}
+th,td{padding:9px 12px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--dim);font-weight:500;font-size:12px;background:#131a26}
+th:first-child,td:first-child{text-align:left}
+td:first-child a{font-family:Consolas,ui-monospace,monospace}
+tr:last-child td{border-bottom:0}
+td.today{color:var(--accent2);font-weight:600}
+td.ever{color:var(--fg);font-weight:600}
+td.zero{color:#4d5566}
+.total{color:var(--dim);font-size:12.5px;margin-top:12px}
+</style>
+<script src="./assets/count.js"></script>
+<script>
+const base = location.pathname.replace(/[^/]*$/, '');
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function days(n){ const out=[]; const d=new Date(); d.setHours(12,0,0,0); for(let i=n-1;i>=0;i--){ const x=new Date(d); x.setDate(d.getDate()-i); out.push(x); } return out; }
+
+(async () => {
+  const data = await (await fetch(base+'links.json?t='+Date.now())).json();
+  const links = Object.entries(data.links||{}).map(([code,v])=>({code,url:v.url,note:v.note||''}));
+  const box = document.getElementById('table');
+  if (!links.length) { box.innerHTML = '<div class="empty">还没有短链</div>'; return; }
+  const ds = days(7);
+
+  const head = '<tr><th>短码</th>' + ds.map(d => '<th>' + (d.getMonth()+1) + '/' + d.getDate() + (WhaleCount.dayStr(d)===WhaleCount.dayStr() ? ' ·今天' : '') + '</th>').join('') + '<th>累计首次</th></tr>';
+  box.innerHTML = '<div class="stats"><table><thead>' + head + '</thead><tbody id="rows">' +
+    links.map(l => '<tr><td><a href="' + base + esc(l.code) + '">/' + esc(l.code) + '</a><div style="color:var(--dim);font-size:12px">' + esc(l.note||'') + '</div></td>' +
+      ds.map((d,i) => '<td class="zero" id="d-' + esc(l.code) + '-' + i + '">–</td>').join('') +
+      '<td class="ever" id="e-' + esc(l.code) + '">–</td></tr>').join('') +
+    '</tbody></table></div><div class="total" id="total"></div>';
+
+  const jobs = [];
+  links.forEach(l => {
+    let sumTodayTotal = 0;
+    ds.forEach((d,i) => {
+      jobs.push(WhaleCount.onDay(l.code, d).then(v => {
+        const el = document.getElementById('d-' + l.code + '-' + i);
+        if (!el) return;
+        el.textContent = v;
+        el.classList.toggle('zero', !v);
+        if (i === ds.length - 1) el.classList.add('today');
+      }));
+    });
+    jobs.push(WhaleCount.ever(l.code).then(v => {
+      const el = document.getElementById('e-' + l.code);
+      if (el) el.textContent = v;
+    }));
+  });
+  await Promise.all(jobs);
+  document.getElementById('total').textContent = '共 ' + links.length + ' 条短链 · 更新于 ' + new Date().toLocaleTimeString('zh-CN', {hour12:false});
+})().catch(e => { document.getElementById('table').innerHTML = '<div class="empty">统计没读出来：' + esc(e.message) + '</div>'; });
+</script>
+</body></html>
