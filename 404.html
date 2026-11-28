@@ -12,7 +12,8 @@
   <a class="brand" href="./"><span class="dot"></span>鲸语短链</a>
   <a class="item" href="./">首页</a>
   <a class="item" href="./links.html">全部短链</a>
-  <a class="item" href="./new.html">加短链</a>
+  <a class="item" href="./stats.html">统计</a>
+  <a class="item" href="./new.html">管理</a>
   <a class="item" href="./about.html">关于</a>
   <span class="spacer"></span>
   <span class="tag">GitHub Pages</span>
@@ -28,6 +29,7 @@
   <span>鲸语短链 · 托管在 GitHub Pages</span>
   <span>短链指向第三方网站，内容不归本站</span>
 </div></footer>
+<script src="./assets/count.js"></script>
 <script>
 const base = location.pathname.replace(/[^/]*$/, '');
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -38,7 +40,14 @@ async function main(){
   const data = await r.json();
   const all = Object.entries(data.links || {}).map(([c, v]) => ({code: c, url: v.url, note: v.note || ''}));
   const hit = all.find(x => x.code.toLowerCase() === (code || '').toLowerCase());
-  if (hit) { document.getElementById('sub').textContent = '正在跳转…'; location.replace(hit.url); return; }
+  if (hit) {
+    document.getElementById('sub').textContent = '正在跳转…';
+    let counted = false;
+    try { counted = window.WhaleCount ? WhaleCount.firstClick(hit.code) : false; } catch (e) {}
+    // 计数是一张 1x1 图，给它一点时间发出去再跳
+    setTimeout(() => location.replace(hit.url), counted ? 260 : 0);
+    return;
+  }
   document.getElementById('title').textContent = code ? ('没有 /' + code + ' 这个短码') : '短码是空的';
   document.getElementById('sub').textContent = '可能被删了，或者还没发布。下面这些是现在能用的：';
   document.getElementById('list').innerHTML = all.length
