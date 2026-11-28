@@ -462,23 +462,32 @@ async function refreshLinkStatuses() {
 }
 
 // ---------- 鲸语图床（GitHub + jsDelivr） ----------
-// 复用本机那套 imagehost 模块，失败就落回本地 public/uploads
+// 优先用配置里指定的模块；没配就按候选路径找（本机 E:\whale，服务器跟站点同目录 imagehost/）
 const IMAGEHOST_DEFAULT = 'E:\\whale\\imagehost\\gh-upload.js';
+function imagehostCandidates() {
+  const list = [];
+  const cfg = readConfig();
+  if (cfg.imagehost) list.push(cfg.imagehost);
+  list.push(IMAGEHOST_DEFAULT);
+  list.push(path.join(ROOT, 'imagehost', 'gh-upload.js'));
+  return list;
+}
 let imagehostMod = null;
 let imagehostTried = false;
 function getImageHost() {
   if (imagehostTried) return imagehostMod;
   imagehostTried = true;
-  const cfg = readConfig();
-  const modPath = cfg.imagehost || IMAGEHOST_DEFAULT;
-  try {
-    const mod = require(modPath);
-    if (mod && typeof mod.putFile === 'function' && typeof mod.loadConfig === 'function') {
-      imagehostMod = mod;
-      console.log('[linkpage] 图床模块已加载：' + modPath);
+  for (const modPath of imagehostCandidates()) {
+    try {
+      const mod = require(modPath);
+      if (mod && typeof mod.putFile === 'function' && typeof mod.loadConfig === 'function') {
+        imagehostMod = mod;
+        console.log('[linkpage] 图床模块已加载：' + modPath);
+        break;
+      }
+    } catch (e) {
+      console.log('[linkpage] 图床模块不可用（' + modPath + '）：' + (e && e.message));
     }
-  } catch (e) {
-    console.log('[linkpage] 图床模块不可用（会用本地存储）：' + (e && e.message));
   }
   return imagehostMod;
 }
