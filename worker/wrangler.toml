@@ -1,0 +1,6 @@
+name = "whale-links"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# 先用 workers.dev 的免费子域；绑自定义域名时在 Cloudflare 后台加 Route / Custom Domain
+workers_dev = true
