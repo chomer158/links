@@ -1,27 +1,32 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>短链中转站</title>
-<style>
-:root{--bg:#0e1117;--card:#161b25;--line:#242b38;--fg:#e6e9ef;--dim:#8b93a7;--accent:#5b9dff}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
-.wrap{max-width:860px;margin:0 auto;padding:34px 20px 70px}
-h1{font-size:20px;margin:0 0 4px}
-.sub{color:var(--dim);font-size:13px;margin-bottom:20px}
-a{color:var(--accent);text-decoration:none}
-.item{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
-.item .code{font-family:Consolas,monospace;color:var(--accent);min-width:88px}
-.item .body{flex:1;min-width:0}
-.item .url{color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.item .note{color:var(--dim);font-size:12px}
-.empty{color:var(--dim);text-align:center;padding:40px 0}
-</style></head>
-<body><div class="wrap">
-  <h1>短链中转站</h1>
-  <div class="sub" id="sub">正在找这个短码…</div>
+<title>找不到这个短码 · 鲸语短链</title>
+<link id="css" rel="stylesheet" href="./assets/style.css">
+<script>
+  // 404 页面会被挂在 /links/<任意路径> 下，手动修正一下静态资源路径
+  document.getElementById('css').href = location.pathname.replace(/[^/]*$/, '') + 'assets/style.css';
+</script>
+</head><body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="./"><span class="dot"></span>鲸语短链</a>
+  <a class="item" href="./">首页</a>
+  <a class="item" href="./links.html">全部短链</a>
+  <a class="item" href="./about.html">关于</a>
+  <span class="spacer"></span>
+  <span class="tag">GitHub Pages</span>
+</div></nav>
+
+<main class="wrap doc">
+  <h1 id="title">正在找这个短码…</h1>
+  <p class="lead" id="sub">马上就好</p>
   <div id="list"></div>
-</div>
+</main>
+
+<footer><div class="wrap">
+  <span>鲸语短链 · 托管在 GitHub Pages</span>
+  <span>短链指向第三方网站，内容不归本站</span>
+</div></footer>
 <script>
 const base = location.pathname.replace(/[^/]*$/, '');
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -30,18 +35,15 @@ async function main(){
   const code = seg.replace(/\.html?$/i, '');
   const r = await fetch(base + 'links.json?t=' + Date.now());
   const data = await r.json();
-  const all = Object.entries(data.links || data).map(([c, v]) => ({code: c, url: typeof v === 'string' ? v : v.url, note: (v && v.note) || ''}));
+  const all = Object.entries(data.links || {}).map(([c, v]) => ({code: c, url: v.url, note: v.note || ''}));
   const hit = all.find(x => x.code.toLowerCase() === (code || '').toLowerCase());
-  if (hit) {
-    document.getElementById('sub').textContent = '正在跳转…';
-    location.replace(hit.url);
-    return;
-  }
-  document.getElementById('sub').textContent = code ? ('没有这个短码：/' + code + '（可能被删了或还没发布）') : '短码是空的';
+  if (hit) { document.getElementById('sub').textContent = '正在跳转…'; location.replace(hit.url); return; }
+  document.getElementById('title').textContent = code ? ('没有 /' + code + ' 这个短码') : '短码是空的';
+  document.getElementById('sub').textContent = '可能被删了，或者还没发布。下面这些是现在能用的：';
   document.getElementById('list').innerHTML = all.length
-    ? all.map(x => `<div class="item"><a class="code" href="${base}${esc(x.code)}">/${esc(x.code)}</a><div class="body"><a class="url" href="${esc(x.url)}" rel="noreferrer">${esc(x.url)}</a>${x.note ? `<span class="note">${esc(x.note)}</span>` : ''}</div></div>`).join('')
+    ? all.map(x => `<div class="item"><a class="code" href="${base}${esc(x.code)}">/${esc(x.code)}</a><div class="body"><a class="url" href="${esc(x.url)}" rel="noreferrer">${esc(x.url)}</a>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</div></div>`).join('')
     : '<div class="empty">列表是空的</div>';
 }
-main().catch(() => { document.getElementById('sub').textContent = 'links.json 没读到'; });
+main().catch(() => { document.getElementById('title').textContent = '没读到短码表'; document.getElementById('sub').textContent = 'links.json 读不到，稍再刷新试试。'; });
 </script>
 </body></html>
