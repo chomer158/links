@@ -654,7 +654,7 @@
   // 共用：把本地图丢给 /api/upload，成功后回调 URL
   function uploadImage(f, done) {
     if (!f) return;
-    if (f.size > 6 * 1024 * 1024) { toast('图不能超过 6MB'); return; }
+    if (f.size > 20 * 1024 * 1024) { toast('图不能超过 20MB'); return; }
     var reader = new FileReader();
     reader.onload = function () {
       toast('上传中…');
