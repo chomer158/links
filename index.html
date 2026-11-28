@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>短链中转站</title>
+<style>
+:root{--bg:#0e1117;--card:#161b25;--line:#242b38;--fg:#e6e9ef;--dim:#8b93a7;--accent:#5b9dff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:34px 20px 70px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:20px}
+input{width:100%;background:#0d1118;border:1px solid var(--line);border-radius:10px;color:var(--fg);padding:10px 12px;font:inherit;margin-bottom:16px}
+input:focus{outline:none;border-color:var(--accent)}
+a{color:var(--accent);text-decoration:none}
+.item{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.item .code{font-family:Consolas,monospace;color:var(--accent);min-width:88px}
+.item .body{flex:1;min-width:0}
+.item .url{color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.item .note{color:var(--dim);font-size:12px}
+.item button{background:#1e2635;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+.item button:hover{border-color:var(--accent)}
+.empty{color:var(--dim);text-align:center;padding:40px 0}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#1d2534;border:1px solid var(--line);padding:9px 16px;border-radius:10px;opacity:0;transition:.18s;pointer-events:none;font-size:13px}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style></head>
+<body><div class="wrap">
+  <h1>短链中转站</h1>
+  <div class="sub">托管在 GitHub Pages · 访问 <code>本页地址/短码</code> 直接跳转</div>
+  <input id="q" placeholder="搜短码 / 网址 / 备注">
+  <div id="list"><div class="empty">加载中…</div></div>
+</div><div id="toast"></div>
+<script>
+const base = location.pathname.replace(/[^/]*$/, '');
+const toastEl = document.getElementById('toast');
+function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(toastEl._t);toastEl._t=setTimeout(()=>toastEl.classList.remove('on'),1500)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function load(){
+  const r = await fetch(base + 'links.json?t=' + Date.now());
+  const data = await r.json();
+  const all = Object.entries(data.links || data).map(([code, v]) => ({code, url: typeof v === 'string' ? v : v.url, note: (v && v.note) || ''}));
+  // 支持 ?c=code 直接跳
+  const target = new URLSearchParams(location.search).get('c');
+  if (target) {
+    const hit = all.find(x => x.code.toLowerCase() === target.toLowerCase());
+    if (hit) { location.replace(hit.url); return; }
+  }
+  const render = (kw) => {
+    const k = kw.trim().toLowerCase();
+    const list = k ? all.filter(x => x.code.toLowerCase().includes(k) || x.url.toLowerCase().includes(k) || x.note.toLowerCase().includes(k)) : all;
+    const box = document.getElementById('list');
+    if (!list.length) { box.innerHTML = '<div class="empty">' + (all.length ? '没匹配的' : '还没有短链') + '</div>'; return; }
+    box.innerHTML = list.map(x => `<div class="item">
+      <a class="code" href="${base}${esc(x.code)}">/${esc(x.code)}</a>
+      <div class="body"><a class="url" href="${esc(x.url)}" rel="noreferrer">${esc(x.url)}</a>${x.note ? `<span class="note">${esc(x.note)}</span>` : ''}</div>
+      <button data-code="${esc(x.code)}">复制</button>
+    </div>`).join('');
+  };
+  render('');
+  document.getElementById('q').addEventListener('input', e => render(e.target.value));
+  document.getElementById('list').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-code]');
+    if (!b) return;
+    const link = location.origin + base + b.dataset.code;
+    try { await navigator.clipboard.writeText(link); toast('复制了：' + link); }
+    catch { prompt('手动复制：', link); }
+  });
+}
+load().catch(() => { document.getElementById('list').innerHTML = '<div class="empty">links.json 没读到</div>'; });
+</script>
+</body></html>
