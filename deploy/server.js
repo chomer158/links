@@ -715,9 +715,29 @@ async function checkAdminAuth(req, res) {
 }
 
 // ---------- 路由 ----------
+// 迅雷服务器的预抓：带迅雷标识、又不像浏览器渲染（没有 Mozilla/Chrome 类 UA 或不要 HTML）
+function isXunleiCrawler(req) {
+  const ua = String(req.headers['user-agent'] || '');
+  if (!/thunder|xunlei|迅雷|\bxl\b/i.test(ua)) return false;
+  const browserish = /mozilla|chrome|chromium|safari|webkit|edg\/|firefox/i.test(ua);
+  const wantsHtml = /text\/html/i.test(String(req.headers.accept || ''));
+  return !(browserish && wantsHtml);
+}
+
 async function handle(req, res) {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
   const pathname = decodeURIComponent(url.pathname);
+
+  // 挡迅雷服务器的预抓（只挡抓取，不挡迅雷里正常点开）
+  if ((req.method === 'GET' || req.method === 'HEAD') && isXunleiCrawler(req)) {
+    console.log('[linkpage] 拦下迅雷预抓：' + String(req.headers['user-agent'] || '').slice(0, 80));
+    return send(res, 403, 'text/plain; charset=utf-8', 'forbidden');
+  }
+
+  // robots：不欢迎爬虫
+  if (pathname === '/robots.txt') {
+    return send(res, 200, 'text/plain; charset=utf-8', 'User-agent: *\nDisallow: /\n');
+  }
 
   // 管理页要登录；API 里公开的只有 /api/site 的 GET、/api/track、/api/linkstatus
   let needAuth = pathname === '/admin' || pathname.startsWith('/admin/');
