@@ -221,6 +221,26 @@ const guardBlocked = new Map();
 const guardBad = new Map();
 const pvSeen = new Map();
 
+// 防护统计：每 IP 每天每类只算一次，写进 stats.json
+const guardSeen = new Map();
+function bumpGuard(kind, req) {
+  try {
+    const ip = clientIp(req);
+    const day = dayKey();
+    const key = day + '|' + kind + '|' + ip;
+    if (guardSeen.has(key)) return;
+    guardSeen.set(key, 1);
+    if (guardSeen.size > 8000) guardSeen.clear();
+    const s = readStats();
+    if (!s.guard) s.guard = {};
+    if (!s.guard[day]) s.guard[day] = {};
+    s.guard[day][kind] = (s.guard[day][kind] || 0) + 1;
+    if (!s.guardTotal) s.guardTotal = {};
+    s.guardTotal[kind] = (s.guardTotal[kind] || 0) + 1;
+    saveStatsSoon();
+  } catch (_) {}
+}
+
 // 明显是脚本/爬虫的 UA → 403；搜索引擎 bot 也拦（这站不想被收录）
 const BAD_UA = /(python-requests|python-urllib|curl\/|wget|httpie|scrapy|phantomjs|selenium|headlesschrome|go-http-client|java\/|okhttp|node-fetch|axios|libwww-perl|masscan|zgrab|nmap|sqlmap|nikto|acunetix|nuclei|dirbuster|gobuster|ffuf|wfuzz|puppeteer|playwright)/i;
 const BOT_UA = /(googlebot|bingbot|baiduspider|yandexbot|duckduckbot|bytespider|360spider|sogou spider|bot\/|crawler|spider|scraper)/i;
@@ -243,13 +263,13 @@ function guardCheck(req) {
     const now = Date.now();
     const until = guardBlocked.get(ip);
     if (until) {
-      if (until > now) return { reason: 'blocked', retry: Math.ceil((until - now) / 1000) };
+      if (until > now) { bumpGuard('ban', req); return { reason: 'blocked', retry: Math.ceil((until - now) / 1000) }; }
       guardBlocked.delete(ip);
     }
     // 浏览器一定带 UA，空的九成是脚本
     const ua = String(req.headers['user-agent'] || '');
-    if (!ua.trim()) return { reason: 'no-ua' };
-    if (BAD_UA.test(ua) || BOT_UA.test(ua)) return { reason: 'bad-ua' };
+    if (!ua.trim()) { bumpGuard('crawler', req); return { reason: 'no-ua' }; }
+    if (BAD_UA.test(ua) || BOT_UA.test(ua)) { bumpGuard('crawler', req); return { reason: 'bad-ua' }; }
 
     let arr = guardHits.get(ip);
     if (!arr) { arr = []; guardHits.set(ip, arr); }
@@ -261,6 +281,7 @@ function guardCheck(req) {
     }
     if (recent > GUARD.maxReq) {
       guardBlocked.set(ip, now + GUARD.blockMs);
+      bumpGuard('ban', req);
       return { reason: 'rate', retry: Math.ceil(GUARD.blockMs / 1000) };
     }
     return null;
@@ -281,7 +302,7 @@ function guardBadOnce(req) {
     for (let i = arr.length - 1; i >= 0; i--) {
       if (now - arr[i] < GUARD.badWindowMs) recent++; else break;
     }
-    if (recent >= GUARD.maxBad) guardBlocked.set(ip, now + GUARD.badBlockMs);
+    if (recent >= GUARD.maxBad) { guardBlocked.set(ip, now + GUARD.badBlockMs); bumpGuard('ban', req); }
   } catch (_) {}
 }
 
@@ -519,6 +540,8 @@ function statsSummary() {
     refUrl: refUrlAll,
     app: appAll,
     utm: s.utm || {},
+    guardToday: (s.guard && s.guard[today]) || {},
+    guardTotal: s.guardTotal || {},
     dev: devAll,
     visitLog: (s.visitLog || []).slice(-40).reverse(),
     clickLog: (s.clickLog || []).slice(-40).reverse(),
@@ -970,6 +993,16 @@ async function handle(req, res) {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
   const pathname = decodeURIComponent(url.pathname);
 
+  // 安全响应头（参考 helmet 的默认组合，但不加会拖速度的项）
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
+  if (/https/i.test(String(req.headers['x-forwarded-proto'] || ''))) {
+    res.setHeader('Strict-Transport-Security', 'max-age=86400');
+  }
+
   // 异常访问防护：空/脚本 UA、高频、非站内路径
   const g = guardCheck(req);
   if (g) {
@@ -986,6 +1019,7 @@ async function handle(req, res) {
   if (pathname === '/__hp' || pathname === '/__hp/') {
     guardBlocked.set(clientIp(req), Date.now() + 12 * 60 * 60 * 1000);
     guardBadOnce(req);
+    bumpGuard('ban', req);
     console.log('[linkpage] 蜜罐命中 ' + clientIp(req));
     return send(res, 404, 'text/plain; charset=utf-8', '404');
   }
@@ -999,11 +1033,13 @@ async function handle(req, res) {
 
   if (!pathLooksAllowed(pathname, slug)) {
     guardBadOnce(req);
+    bumpGuard('attack', req);
     return send(res, 404, 'text/plain; charset=utf-8', '404');
   }
 
   // 挡迅雷服务器的预抓（只挡抓取，不挡迅雷里正常点开）
   if ((req.method === 'GET' || req.method === 'HEAD') && isXunleiCrawler(req)) {
+    bumpGuard('crawler', req);
     console.log('[linkpage] 拦下迅雷预抓：' + String(req.headers['user-agent'] || '').slice(0, 80));
     return send(res, 403, 'text/plain; charset=utf-8', 'forbidden');
   }
