@@ -60,7 +60,7 @@
 
 <footer><div class="wrap">
   <span>鲸语图床 · GitHub + jsDelivr</span>
-  <span>上传需要一次性的 GitHub token（只存在你这台浏览器）</span>
+  <span>电脑上打开可直连本机上传；手机上传用一次性 GitHub token（只存你这台浏览器）</span>
 </div></footer>
 <div id="toast"></div>
 
@@ -142,10 +142,7 @@ async function uploadOne(file, tok){
   return { url: CDNS[0] + name, name, created: true };
 }
 
-document.getElementById('uppick').addEventListener('click', () => {
-  if (!getToken()) { if (!askToken()) return; }
-  upFile.click();
-});
+document.getElementById('uppick').addEventListener('click', () => upFile.click());
 document.getElementById('uptoken').addEventListener('click', () => {
   const old = getToken();
   const t = prompt('现在的 token：' + (old ? old.slice(0, 8) + '…' : '（没设）') + '\n\n换一个就贴新的，清空就输入 - 删掉：');
@@ -154,19 +151,57 @@ document.getElementById('uptoken').addEventListener('click', () => {
   if (t.trim()) { try { localStorage.setItem(TOKEN_KEY, t.trim()); } catch {} toast('token 已保存'); }
 });
 
+function readAsDataURL(file){
+  return new Promise((ok, bad) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result);
+    r.onerror = () => bad(r.error || new Error('读不了这个文件'));
+    r.readAsDataURL(file);
+  });
+}
+// 电脑上打开时先试本机 8791（不用 token）；连不上再走 GitHub token
+async function tryLocal(dataUrl){
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 2500);
+    const r = await fetch('http://127.0.0.1:8791/api/imagehost/upload', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ data: dataUrl }),
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && j.ok ? j : null;
+  } catch { return null; }
+}
+function finishUpload(r){
+  upMsg.innerHTML = '好了：<span class="uplink">' + esc(r.url) + '</span>';
+  navigator.clipboard?.writeText(r.url).catch(()=>{});
+  toast(r.created ? '传好了，链接已复制' : '这张图图床里已经有了，链接已复制');
+  load();
+}
+
 upFile.addEventListener('change', async () => {
   const f = upFile.files && upFile.files[0];
   if (!f) return;
-  const tok = getToken();
-  if (!tok) { upFile.value = ''; return; }
   if (f.size > 25 * 1024 * 1024) { toast('图太大（上限 25MB）'); upFile.value = ''; return; }
   upMsg.textContent = '上传中…（' + kb(f.size) + '）';
+  let dataUrl = null;
+  try { dataUrl = await readAsDataURL(f); } catch (e) { upMsg.textContent = '读取失败：' + e.message; upFile.value = ''; return; }
+
+  const local = await tryLocal(dataUrl);
+  if (local) { finishUpload(local); upFile.value = ''; return; }
+
+  let tok = getToken();
+  if (!tok) {
+    tok = askToken();
+    if (!tok) { upMsg.textContent = '没连上本机，也没设 token。在电脑上打开才会自动走本机。'; upFile.value = ''; return; }
+  }
   try {
     const r = await uploadOne(f, tok);
-    upMsg.innerHTML = '好了：<span class="uplink">' + esc(r.url) + '</span>';
-    await navigator.clipboard?.writeText(r.url).catch(()=>{});
-    toast(r.created ? '传好了，链接已复制' : '这张图图床里已经有了，链接已复制');
-    load();
+    finishUpload(r);
   } catch (e) {
     upMsg.textContent = '上传失败：' + e.message;
   } finally { upFile.value = ''; }
