@@ -50,6 +50,7 @@
   .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
   .row:last-child{border-bottom:0}
   .sub-meta{font-size:11.5px;color:var(--muted);margin:-6px 0 8px;line-height:1.5}
+  .hint-line{font-size:11.5px;color:var(--muted);margin:-6px 0 14px;text-align:center}
   .row .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
   .row .barwrap{width:130px;height:8px;border-radius:99px;background:#eef1f8;overflow:hidden;flex:none}
   .row .barwrap i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
@@ -111,6 +112,7 @@
   </header>
 
   <div class="stats" id="stats"></div>
+  <div class="hint-line">防爬 / 被攻击 / 封禁：每 IP 每日只算一次</div>
 
   <div class="panel">
     <h2>近 14 天访问 <span class="hint">柱高 = 访问量，悬停看 UV</span></h2>
@@ -219,7 +221,10 @@ function render(s) {
     { k: '今日访客', v: s.todayUv, t: 'UV（按 IP+UA 去重）' },
     { k: '累计访客', v: s.totalUv, t: 'UV 合计' },
     { k: '昨日访问', v: s.yesterdayPv || 0, t: s.yesterday || '前一天' },
-    { k: '昨日访客', v: s.yesterdayUv || 0, t: 'UV（前一天）' }
+    { k: '昨日访客', v: s.yesterdayUv || 0, t: 'UV（前一天）' },
+    { k: '已防爬', v: (s.guardToday && s.guardToday.crawler) || 0, t: '今日 · 累计 ' + ((s.guardTotal && s.guardTotal.crawler) || 0) },
+    { k: '被攻击', v: (s.guardToday && s.guardToday.attack) || 0, t: '今日 · 累计 ' + ((s.guardTotal && s.guardTotal.attack) || 0) },
+    { k: '异常封禁', v: (s.guardToday && s.guardToday.ban) || 0, t: '今日 · 累计 ' + ((s.guardTotal && s.guardTotal.ban) || 0) }
   ];
   document.getElementById('stats').innerHTML = stats.map(function (x) {
     return '<div class="stat"><div class="k">' + esc(x.k) + '</div>' +
