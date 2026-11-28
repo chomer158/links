@@ -29,7 +29,7 @@ const SITE_FILE = path.join(DATA_DIR, 'site.json');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const AUTH_FILE = path.join(DATA_DIR, 'admin-auth.json');
 
-const MAX_BODY = 8 * 1024 * 1024; // 8MB，够放一张头图
+const MAX_BODY = 30 * 1024 * 1024; // 30MB，够放 20MB 原图（base64 约 27MB）
 
 // ---------- 参数 ----------
 function arg(name, fallback) {
@@ -861,8 +861,8 @@ async function handle(req, res) {
     if (!m) return sendJson(res, 400, { ok: false, error: '只认 png/jpeg/webp/gif 的图片' });
     const ext = m[2] === 'jpeg' ? 'jpg' : m[2];
     const buf = Buffer.from(m[3].replace(/\s+/g, ''), 'base64');
-    if (buf.length > 6 * 1024 * 1024) {
-      return sendJson(res, 413, { ok: false, error: '图太大了（上限 6MB）' });
+    if (buf.length > 20 * 1024 * 1024) {
+      return sendJson(res, 413, { ok: false, error: '图太大了（上限 20MB）' });
     }
 
     const name = imageName(buf, ext);
