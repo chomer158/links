@@ -4,6 +4,15 @@
 <title>管理短链 · 鲸语短链</title>
 <link rel="stylesheet" href="./assets/style.css">
 </head><body>
+<div class="gate" id="gate">
+  <div class="gate-box">
+    <h2>管理页</h2>
+    <p>这个页面要口令。输一次，这台浏览器就记住。</p>
+    <input id="gate-pass" type="password" placeholder="口令" autocomplete="current-password">
+    <button id="gate-go" type="button">进入</button>
+    <p class="gate-err" id="gate-err"></p>
+  </div>
+</div>
 <nav class="nav"><div class="wrap">
   <a class="brand" href="./"><span class="dot"></span>鲸语短链</a>
   <a class="item" href="./">首页</a>
@@ -84,6 +93,18 @@
 .tabs{display:flex;gap:8px;margin:6px 0 14px}
 .tab{background:#151b26;border:1px solid var(--line);color:var(--dim);border-radius:10px;padding:8px 18px;font:inherit;cursor:pointer}
 .tab.on{background:#1e2a3f;border-color:var(--accent);color:var(--fg)}
+
+/* 口令闸门 */
+.gate{position:fixed;inset:0;z-index:100;background:#0b0e14;display:none;align-items:center;justify-content:center;padding:20px}
+body.locked .gate{display:flex}
+body.locked .nav,body.locked main,body.locked footer{display:none}
+.gate-box{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+.gate-box h2{margin:0 0 6px;font-size:18px}
+.gate-box p{margin:0 0 14px;color:var(--dim);font-size:13px}
+.gate-box input{width:100%;margin-bottom:10px;background:#0d131d;border:1px solid var(--line);border-radius:10px;color:var(--fg);padding:10px 13px;font:inherit}
+.gate-box input:focus{outline:none;border-color:var(--accent)}
+.gate-box button{width:100%;background:var(--accent);color:#06101f;border:0;border-radius:10px;padding:10px;font:inherit;font-weight:600;cursor:pointer}
+.gate-err{color:#ff8a8a;font-size:12.5px;min-height:18px;margin:8px 0 0}
 </style>
 <script>
 const base = location.pathname.replace(/[^/]*$/, '');
@@ -190,5 +211,41 @@ el('copy-json').addEventListener('click', async () => {
 });
 
 setMode('add');
+</script>
+<script>
+/* 口令闸门：只挡懒得翻源码的人，静态站做不了真鉴权 */
+(function () {
+  var PASS_HASH = '7359e9a355a2cede883b3c2f0b66d4477e49ecc5fdb25689e190eb8d41404531';
+  var KEY = 'wl-admin-ok';
+  var gate = document.getElementById('gate');
+  var input = document.getElementById('gate-pass');
+  var err = document.getElementById('gate-err');
+  var btn = document.getElementById('gate-go');
+
+  function sha(s) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (buf) {
+      return [...new Uint8Array(buf)].map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+    });
+  }
+  function unlock() {
+    document.body.classList.remove('locked');
+    if (gate) gate.style.display = 'none';
+  }
+  function lock() {
+    document.body.classList.add('locked');
+    setTimeout(function () { if (input) input.focus(); }, 50);
+  }
+
+  if (localStorage.getItem(KEY) === PASS_HASH) unlock(); else lock();
+
+  btn.addEventListener('click', function () {
+    err.textContent = '';
+    sha(input.value || '').then(function (h) {
+      if (h === PASS_HASH) { localStorage.setItem(KEY, h); unlock(); }
+      else { err.textContent = '口令不对'; input.value = ''; input.focus(); }
+    }).catch(function () { err.textContent = '这个浏览器不支持校验（换个浏览器试试）'; });
+  });
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') btn.click(); });
+})();
 </script>
 </body></html>
