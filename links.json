@@ -1,13 +1,8 @@
 {
-  "updatedAt": "2026-11-28T03:31:07.685Z",
+  "updatedAt": "2026-11-28T03:33:45.245Z",
   "repo": "chomer158/links",
   "site": "https://chomer158.github.io/links/",
   "links": {
-    "test": {
-      "url": "https://www.bilibili.com/",
-      "note": "issue 测试",
-      "at": "2026-11-28T03:31:04.458Z"
-    },
     "dsh": {
       "url": "http://127.0.0.1:50648/",
       "note": "DSH 控制台",
