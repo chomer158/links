@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>编辑主页 · linkpage</title>
+<style>
+  :root{
+    --bg:#f3f4f8; --panel:#fff; --line:#e4e7ef; --text:#171a22; --muted:#6b7385;
+    --accent:#5b6cff; --accent-2:#3cc8e6; --danger:#e05561; --ok:#1fa971;
+    --radius:14px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text); font-family:var(--font);
+    padding:28px 18px 120px; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:780px;margin:0 auto}
+  h1{font-size:19px;margin:0 0 4px;display:flex;align-items:center;gap:9px}
+  .topnav{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .nav{display:flex;gap:6px;flex-wrap:wrap}
+  .nav a{
+    font-size:13px;padding:7px 13px;border-radius:99px;text-decoration:none;
+    color:var(--muted);border:1px solid var(--line);background:#fff;white-space:nowrap;
+  }
+  .nav a:hover{background:#f3f5fb;color:var(--text)}
+  .nav a.active{
+    background:linear-gradient(135deg,var(--accent),#7c6cff);color:#fff;
+    border-color:transparent;box-shadow:0 6px 16px -8px rgba(91,108,255,.9);
+  }
+  h1 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 22px}
+  .sub a{color:var(--accent);text-decoration:none}
+  .sub a:hover{text-decoration:underline}
+
+  .panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px; margin-bottom:16px;
+  }
+  .panel h2{
+    font-size:14px;margin:0 0 16px;color:var(--text);
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .panel h2 .hint{font-size:12px;color:var(--muted);font-weight:400}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid.one{grid-template-columns:1fr}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field.full{grid-column:1/-1}
+  label{font-size:12px;color:var(--muted);letter-spacing:.2px}
+  input[type=text],input[type=url],input[type=password],textarea,select{
+    width:100%; padding:9px 11px; font:inherit; font-size:13.5px; color:var(--text);
+    background:#fbfcfe; border:1px solid var(--line); border-radius:10px; outline:none;
+    transition:border-color .16s ease, box-shadow .16s ease, background .16s ease;
+  }
+  input:focus,textarea:focus,select:focus{
+    border-color:var(--accent); background:#fff;
+    box-shadow:0 0 0 3px rgba(91,108,255,.13);
+  }
+  textarea{resize:vertical;min-height:70px;line-height:1.6}
+  .row{display:flex;gap:10px;align-items:center}
+  .row > *{min-width:0}
+
+  button{
+    font:inherit;font-size:13px;cursor:pointer;border-radius:10px;
+    padding:9px 14px;border:1px solid var(--line);background:#fff;color:var(--text);
+    white-space:nowrap;flex:none;
+    transition:background .16s ease,border-color .16s ease,transform .12s ease,color .16s ease;
+  }
+  button:hover{background:#f5f6fb;border-color:#d3d8e6}
+  button:active{transform:scale(.98)}
+  button.primary{
+    background:linear-gradient(135deg,var(--accent),#7c6cff);color:#fff;border:none;
+    box-shadow:0 8px 20px -10px rgba(91,108,255,.8);
+  }
+  button.primary:hover{filter:brightness(1.05);background:linear-gradient(135deg,var(--accent),#7c6cff)}
+  button.ghost{background:transparent;border-color:transparent;color:var(--muted);padding:6px 9px}
+  button.ghost:hover{background:#f1f2f7;color:var(--text)}
+  button.danger{color:var(--danger);border-color:#f3d5d8;background:#fff7f8}
+  button.danger:hover{background:#ffeef0}
+  button.icon-btn{width:32px;height:32px;padding:0;display:grid;place-items:center;font-size:14px;line-height:1}
+
+  /* emoji 选择器 */
+  .icon-pick{display:flex;gap:6px;align-items:center}
+  .icon-pick input{flex:1;min-width:0}
+  .icon-pick .pick-btn{
+    width:40px;height:38px;flex:none;padding:0;display:grid;place-items:center;
+    font-size:18px;line-height:1;border-radius:9px;
+  }
+  .emoji-panel{
+    position:fixed;z-index:9999;width:min(340px,calc(100vw - 24px));
+    max-height:min(62vh,440px);overflow:auto;
+    background:#fff;border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 18px 50px -18px rgba(20,26,60,.45);
+    padding:10px 12px 8px;
+  }
+  .emoji-panel .emoji-cat{
+    font-size:12px;color:var(--muted);margin:8px 2px 6px;font-weight:600;
+  }
+  .emoji-panel .emoji-grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px;
+  }
+  .emoji-panel .emoji-cell{
+    height:38px;padding:0;border:0;background:transparent;border-radius:9px;
+    font-size:20px;line-height:1;cursor:pointer;
+  }
+  .emoji-panel .emoji-cell:hover{background:#eef1ff}
+
+  /* 链接图标：上传图片 */
+  .link-icon{display:flex;gap:6px;align-items:center}
+  .link-icon .lp-preview{
+    width:40px;height:38px;flex:none;display:grid;place-items:center;
+    border:1px solid var(--line);border-radius:9px;font-size:12px;color:var(--muted);
+    background:#fafbff;overflow:hidden;
+  }
+  .link-icon .lp-img{width:26px;height:26px;object-fit:contain;display:block}
+  .link-icon button{flex:none;padding:6px 10px;font-size:12px}
+
+  /* 链接连通性检测 */
+  .link-check-row{display:flex;gap:8px;align-items:center}
+  .link-check-row input{flex:1;min-width:0}
+  .lc-badge{
+    flex:none;font-size:11.5px;padding:3px 8px;border-radius:99px;
+    background:#f1f2f7;color:var(--muted);white-space:nowrap;
+  }
+  .lc-badge.ok{background:#e8f8ee;color:#15803d}
+  .lc-badge.bad{background:#fdecef;color:#b91c1c}
+  .lc-badge.busy{background:#fff7e6;color:#b45309}
+
+  .avatar-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .avatar-preview{
+    width:76px;height:76px;border-radius:50%;overflow:hidden;flex:none;
+    background:linear-gradient(135deg,#e9ecf7,#f6f7fb);display:grid;place-items:center;
+    font-size:24px;font-weight:700;color:var(--accent);border:1px solid var(--line);
+  }
+  .avatar-preview img{width:100%;height:100%;object-fit:cover;display:block}
+  .avatar-actions{display:flex;flex-direction:column;gap:8px;flex:1 1 260px}
+  .avatar-actions .row{gap:8px}
+
+  .tags-input{display:flex;flex-wrap:wrap;gap:8px}
+  .slugrow{gap:0}
+  .slug-prefix{
+    flex:none;max-width:none;
+    padding:9px 4px 9px 11px;font-size:13.5px;color:var(--muted);
+    background:#fbfcfe;border:1px solid var(--line);border-right:none;
+    border-radius:10px 0 0 10px;white-space:nowrap;
+  }
+  .slugrow input{border-radius:0 10px 10px 0}
+  .slugrow input:focus{box-shadow:0 0 0 3px rgba(91,108,255,.13)}
+  .hint.bad{color:var(--danger)}
+  .hint.good{color:var(--ok)}
+
+  input[type=color].color{
+    width:46px;height:38px;padding:3px;border:1px solid var(--line);border-radius:10px;
+    background:#fff;cursor:pointer;flex:none;
+  }
+  input[type=range]{
+    width:100%;height:34px;accent-color:var(--accent);cursor:pointer;
+  }
+  .check{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--text);cursor:pointer;user-select:none}
+  .check input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex:none}
+  .check span{line-height:1.5}  .tag-chip{
+    display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;
+    background:#eef0fb;color:#4453b8;font-size:12.5px;border:1px solid #e0e3f7;
+  }
+  .tag-chip button{background:transparent;border:none;color:#7b86c9;font-size:13px;padding:0;line-height:1;cursor:pointer}
+  .tag-chip button:hover{color:var(--danger)}
+
+  /* 社交行 */
+  .social-row{
+    display:grid;grid-template-columns:64px 1fr 1.6fr 32px;gap:8px;align-items:center;
+    padding:8px 0;border-bottom:1px dashed var(--line);
+  }
+  .social-row:last-child{border-bottom:none}
+  .social-row input{padding:7px 9px;font-size:13px}
+  .social-row .ico{text-align:center;font-size:16px}
+
+  /* 卡片块 */
+  .card-block{
+    border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden;background:#fbfcfe;
+  }
+  .card-head{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f7f8fc;
+    border-bottom:1px solid var(--line);
+  }
+  .card-head .badge{
+    font-size:10.5px;letter-spacing:.4px;padding:3px 7px;border-radius:6px;
+    background:#e8ebff;color:#4f5fd4;text-transform:uppercase;font-weight:600;
+  }
+  .card-head .ttl{flex:1;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* 分组卡：标题栏更醒目，和普通链接卡一眼分开 */
+  .card-block.is-group{ border-left:4px solid var(--accent); border-color:#ccd2fb; margin-bottom:16px; }
+  .card-block.is-group .card-head{
+    padding:12px 14px; background:linear-gradient(90deg,#eef1ff,#f8f9ff);
+    border-bottom:2px solid #e0e4ff;
+  }
+  .card-block.is-group .card-head .badge{ background:var(--accent); color:#fff; }
+  .card-block.is-group .card-head .ttl{
+    font-size:16px; font-weight:700; color:var(--text); white-space:normal; line-height:1.35;
+  }
+  .card-body{padding:14px 12px}
+  .card-body .grid{gap:12px}
+
+  .item-block .thumb{
+    width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none;
+    background:#eef0f6;border:1px solid var(--line);
+  }
+  .card-body .thumb.big{ width:100%;height:auto;max-height:180px;object-fit:contain }
+
+  .item-block{
+    border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:#fff;
+  }
+  .item-block .row{gap:8px}
+  .item-block.is-hidden{ opacity:.55; background:#fafbff; }
+  .item-head{ display:flex;align-items:center;gap:8px;margin-bottom:10px; }
+  .item-no{ font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none; }
+  .item-summary{ flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600; }
+
+  /* 分组子项：链接 / 图片 切换，图片再分单图 / 轮播 */
+  .kind-switch,.mode-switch{
+    display:inline-flex;gap:3px;background:#eef0f6;border-radius:8px;padding:3px;flex:none;
+  }
+  .kind-switch button,.mode-switch button{
+    border:none;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;
+    padding:3px 9px;border-radius:6px;cursor:pointer;white-space:nowrap;
+  }
+  .kind-switch button.on,.mode-switch button.on{
+    background:#fff;color:#3b4bd8;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08);
+  }
+  .mode-switch{ margin-bottom:10px; }
+  .mode-switch .ms-label{ font-size:11.5px;color:var(--muted);padding:0 4px;align-self:center; }
+  .img-row{ display:flex;align-items:center;gap:8px;margin-top:8px; }
+  .img-row .thumb{
+    width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none;
+    border:1px solid var(--line);background:#eef0f6;
+  }
+
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+
+  /* 底部保存条 */
+  .savebar{
+    position:fixed;left:0;right:0;bottom:0;z-index:10;
+    background:rgba(255,255,255,.9);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    padding:12px 18px;
+    display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap;
+  }
+  .savebar .status{font-size:12.5px;color:var(--muted);min-width:120px;text-align:center}
+  .savebar .status.ok{color:var(--ok)}
+  .savebar .status.err{color:var(--danger)}
+
+  /* 口令门 */
+  .gate{
+    position:fixed;inset:0;z-index:50;background:rgba(243,244,248,.94);
+    display:none;place-items:center;padding:20px;backdrop-filter:blur(6px);
+  }
+  .gate.show{display:grid}
+  .gate .box{
+    background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;
+    width:100%;max-width:340px;box-shadow:0 24px 60px -30px rgba(20,30,60,.4);
+  }
+  .gate h3{margin:0 0 6px;font-size:15px}
+  .gate p{margin:0 0 14px;font-size:12.5px;color:var(--muted);line-height:1.6}
+
+  .toast{
+    position:fixed;left:50%;bottom:78px;transform:translate(-50%,16px);
+    background:#1d2230;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;
+    opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;z-index:60;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:620px){
+    .grid{grid-template-columns:1fr}
+    .social-row{grid-template-columns:52px 1fr 32px;grid-template-areas:"ico label del" ". url url";row-gap:6px}
+    .social-row .ico{grid-area:ico}
+    .social-row .lbl{grid-area:label}
+    .social-row .url{grid-area:url}
+    .social-row .del{grid-area:del}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <div>
+      <h1><span class="dot"></span>编辑主页</h1>
+      <p class="sub" style="margin:4px 0 0">改完点底部「保存」。</p>
+    </div>
+    <nav class="nav">
+      <a class="active" href="/admin">编辑</a>
+      <a href="/admin/stats">数据分析</a>
+      <a href="/" target="_blank">预览主页 ↗</a>
+    </nav>
+  </div>
+
+  <!-- 站点 -->
+  <section class="panel">
+    <h2>站点</h2>
+    <div class="grid">
+      <div class="field">
+        <label>浏览器标题</label>
+        <input type="text" data-scope="site" data-field="title" placeholder="我的主页">
+      </div>
+      <div class="field">
+        <label>页面简介（分享预览用）</label>
+        <input type="text" data-scope="site" data-field="desc" placeholder="一句话介绍">
+      </div>
+      <div class="field">
+        <label>默认主题</label>
+        <select data-scope="site" data-field="theme">
+          <option value="dark">深色</option>
+          <option value="light">浅色</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>页脚小字</label>
+        <input type="text" data-scope="site" data-field="footer" placeholder="用 linkpage 搭的">
+      </div>
+      <div class="field full">
+        <label>网页后缀（主页地址）</label>
+        <div class="row slugrow">
+          <span class="slug-prefix" id="slugPrefix">/</span>
+          <input type="text" data-scope="site" data-field="slug" id="slugInput"
+                 placeholder="留空 = 直接用根地址；填 like link3 那种短名，比如 huanxiang" spellcheck="false">
+        </div>
+        <div class="hint" id="slugHint"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 外观 -->
+  <section class="panel">
+    <h2>外观 <span class="hint">背景 / 卡片 / 强调色</span></h2>
+
+    <div class="grid">
+      <div class="field">
+        <label>强调色（头像光圈、徽章、焦点）</label>
+        <div class="row">
+          <input type="color" class="color" data-scope="appearance" data-field="accent" id="accentPick">
+          <input type="text" data-scope="appearance" data-field="accent" id="accentText" placeholder="#6f7bff" spellcheck="false">
+        </div>
+      </div>
+      <div class="field">
+        <label>背景类型</label>
+        <select data-scope="appearance" data-field="bgType" id="bgTypePick">
+          <option value="gradient">渐变</option>
+          <option value="solid">纯色</option>
+          <option value="image">图片</option>
+        </select>
+      </div>
+
+      <div class="field" data-bgfield="solid">
+        <label>背景色</label>
+        <input type="color" class="color" data-scope="appearance" data-field="bgColor" id="bgColorPick">
+      </div>
+      <div class="field" data-bgfield="gradient">
+        <label>渐变起止色（深色主题建议深色）</label>
+        <div class="row">
+          <input type="color" class="color" data-scope="appearance" data-field="bgColor" id="bgColorPick2">
+          <input type="color" class="color" data-scope="appearance" data-field="bgColor2" id="bgColor2Pick">
+        </div>
+      </div>
+      <div class="field full" data-bgfield="image">
+        <label>背景图</label>
+        <div class="row">
+          <button type="button" class="primary" id="pickBg">上传图片</button>
+          <input type="text" data-scope="appearance" data-field="bgImage" placeholder="也可以直接粘图片地址">
+          <button type="button" class="ghost" id="clearBg">清除</button>
+        </div>
+        <input type="file" id="bgFile" accept="image/png,image/jpeg,image/webp" hidden>
+      </div>
+
+      <div class="field">
+        <label>卡片样式</label>
+        <select data-scope="appearance" data-field="cardStyle">
+          <option value="glass">玻璃（半透明）</option>
+          <option value="solid">纯色</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>圆角 <span id="radiusOut">20</span> px</label>
+        <input type="range" min="8" max="28" step="1" data-scope="appearance" data-field="radius" id="radiusRange">
+      </div>
+      <div class="field full">
+        <label class="check">
+          <input type="checkbox" data-scope="appearance" data-field="arrow" id="arrowCheck">
+          <span>单条链接右侧显示箭头</span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- 功能 -->
+  <section class="panel">
+    <h2>功能 <span class="hint">搜索 / 公告</span></h2>
+    <div class="grid one">
+      <div class="field">
+        <label class="check">
+          <input type="checkbox" data-scope="features" data-field="search" id="searchCheck">
+          <span>在卡片上方显示搜索框（链接多的时候很有用）</span>
+        </label>
+      </div>
+      <div class="field">
+        <label class="check">
+          <input type="checkbox" data-scope="notice" data-field="enabled" id="noticeCheck">
+          <span>打开页面时弹一条提示（每次会话一次）</span>
+        </label>
+      </div>
+      <div class="field" id="noticeFields">
+        <label>提示文字</label>
+        <textarea data-scope="notice" data-field="text" rows="3" placeholder="比如：网站失效可联系 xxx，建议及时收藏。"></textarea>
+      </div>
+      <div class="field" id="noticeImgField">
+        <label>配图（可空）</label>
+        <div class="row">
+          <button type="button" id="pickNoticeImg">上传图片</button>
+          <input type="text" data-scope="notice" data-field="image" placeholder="也可以直接粘图片地址">
+          <button type="button" class="ghost" id="clearNoticeImg">清除</button>
+        </div>
+        <input type="file" id="noticeImgFile" accept="image/png,image/jpeg,image/webp" hidden>
+      </div>
+    </div>
+  </section>
+
+  <!-- 个人资料 -->
+  <section class="panel">
+    <h2>个人资料</h2>
+
+    <div class="avatar-row" style="margin-bottom:16px">
+      <div class="avatar-preview" id="avatarPreview"></div>
+      <div class="avatar-actions">
+        <div class="row">
+          <button type="button" class="primary" id="pickAvatar">上传图片</button>
+          <input type="text" data-scope="profile" data-field="avatar" placeholder="也可以直接粘图片地址">
+          <button type="button" class="ghost" id="clearAvatar">清除</button>
+        </div>
+        <div class="hint" id="uploadVia" style="font-size:11.5px;color:var(--muted)">上传方式：检测中…</div>
+        <input type="file" id="avatarFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label>名字</label>
+        <input type="text" data-scope="profile" data-field="name" placeholder="你的名字">
+      </div>
+      <div class="field">
+        <label>账号 / 短名（显示成 @xxx）</label>
+        <input type="text" data-scope="profile" data-field="handle" placeholder="yourname">
+      </div>
+      <div class="field full">
+        <label>简介</label>
+        <textarea data-scope="profile" data-field="bio" placeholder="一句话介绍自己" rows="3"></textarea>
+      </div>
+      <div class="field full">
+        <label>标签</label>
+        <div class="tags-input" id="tagsBox"></div>
+      </div>
+    </div>
+
+    <h2 style="margin-top:22px">社交图标</h2>
+    <div id="socialsBox"></div>
+    <div class="toolbar" style="margin-top:10px">
+      <button type="button" id="addSocial">＋ 加一个</button>
+    </div>
+  </section>
+
+  <!-- 链接卡片 -->
+  <section class="panel">
+    <h2>链接卡片 <span class="hint" id="cardCount"></span></h2>
+    <div id="cardsBox"></div>
+    <div class="toolbar" style="margin-top:6px">
+      <button type="button" class="primary" id="addLink">＋ 单个链接</button>
+      <button type="button" id="addGroup">＋ 分组（里面放多条）</button>
+      <button type="button" id="addGallery">＋ 图集（图片墙）</button>
+      <button type="button" id="addImage">＋ 单图</button>
+    </div>
+  </section>
+
+  <!-- 导入导出 -->
+  <section class="panel">
+    <h2>备份 / 搬走</h2>
+    <div class="toolbar">
+      <button type="button" id="exportBtn">导出 JSON</button>
+      <button type="button" id="importBtn">导入 JSON</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button type="button" id="exportHtml">导出单页 HTML</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);line-height:1.7;margin:12px 0 0">
+      内容存在 <code>data/site.json</code>，直接备份这个文件也行。<br>
+      想改成静态托管（GitHub Pages 之类）：点「导出单页 HTML」，内容会内联进页面，放进任何静态空间都能打开。
+      图片上传走图床，导出后直接指向 CDN；只有早先存在 <code>/uploads/</code> 的图不会跟着走，重新传一次即可。
+    </p>
+  </section>
+</div>
+
+<div class="savebar">
+  <span class="status" id="status">未修改</span>
+  <button type="button" class="primary" id="saveBtn">保存</button>
+</div>
+
+<div class="gate" id="gate">
+  <div class="box">
+    <h3>需要口令</h3>
+    <p>这个主页设了编辑口令，输入后才能保存。</p>
+    <input type="password" id="tokenInput" placeholder="口令" style="margin-bottom:12px">
+    <button type="button" class="primary" id="tokenBtn" style="width:100%">进入</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var TOKEN_KEY = 'linkpage-token';
+  var site = null;
+  var dirty = false;
+  var token = '';
+  try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+  function setStatus(text, kind) {
+    var s = $('status');
+    s.textContent = text;
+    s.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function markDirty() {
+    dirty = true;
+    setStatus('有未保存的修改');
+  }
+
+  /* ---------------- 网页后缀 ---------------- */
+  var SLUG_RESERVED = ['api', 'admin', 'health', 'uploads', 'assets', 'static',
+    'index', 'index.html', 'favicon.ico', 'site', 'user', 'home', 'public'];
+  function slugIssue(v) {
+    var s = String(v == null ? '' : v).trim().toLowerCase();
+    if (!s) return '';
+    if (!/^[a-z0-9_-]{2,32}$/.test(s)) return '只能用字母、数字、- 和 _，2–32 位';
+    if (/^[-_]/.test(s)) return '不能以 - 或 _ 开头';
+    if (SLUG_RESERVED.indexOf(s) >= 0) return '「' + s + '」是系统占用的地址，换一个';
+    return '';
+  }
+  function renderSlug() {
+    var inp = $('slugInput');
+    if (!inp) return;
+    var raw = inp.value;
+    var v = raw.trim().toLowerCase();
+    var bad = slugIssue(v);
+    var hint = $('slugHint');
+    var prefix = $('slugPrefix');
+    var origin = location.origin + '/';
+    if (prefix) prefix.textContent = origin;
+    if (bad) {
+      hint.className = 'hint bad';
+      hint.textContent = bad;
+    } else if (v) {
+      hint.className = 'hint good';
+      hint.textContent = '主页地址：' + origin + v + '（打开 ' + origin + ' 会自动跳到这里）';
+    } else {
+      hint.className = 'hint';
+      hint.textContent = '现在是 ' + origin + '。填了后缀后，' + origin + ' 会自动跳到 ' + origin + '后缀。';
+    }
+  }
+
+  function headers(json) {
+    var h = {};
+    if (json) h['Content-Type'] = 'application/json';
+    if (token) h['X-Linkpage-Token'] = token;
+    return h;
+  }
+
+  /* ---------------- 载入 ---------------- */
+  function normalize() {
+    site = site || {};
+    site.profile = site.profile || {};
+    site.profile.socials = site.profile.socials || [];
+    site.profile.tags = site.profile.tags || [];
+    site.cards = site.cards || [];
+    site.theme = site.theme || 'dark';
+    site.appearance = Object.assign({
+      accent: '#6f7bff', bgType: 'gradient', bgColor: '#0a0c11', bgColor2: '#141b2e',
+      bgImage: '', cardStyle: 'glass', radius: 20, arrow: true
+    }, site.appearance || {});
+    site.features = Object.assign({ search: false }, site.features || {});
+    site.features.notice = Object.assign(
+      { enabled: false, text: '', image: '' }, site.features.notice || {});
+  }
+
+  function load() {
+    return fetch('/api/site', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (data) {
+        site = data || {};
+        normalize();
+        renderAll();
+        loadUploadStatus();
+        setStatus('已载入');
+      })
+      .catch(function (e) { setStatus('载入失败：' + e.message, 'err'); });
+  }
+
+  function renderAll() {
+    // 站点
+    document.querySelectorAll('[data-scope="site"]').forEach(function (inp) {
+      inp.value = site[inp.dataset.field] == null ? '' : site[inp.dataset.field];
+    });
+    // 资料
+    document.querySelectorAll('[data-scope="profile"]').forEach(function (inp) {
+      inp.value = site.profile[inp.dataset.field] == null ? '' : site.profile[inp.dataset.field];
+    });
+    renderAvatar();
+    renderTags();
+    renderSocials();
+    renderCards();
+    renderSlug();
+    renderAppearance();
+    renderFeatures();
+  }
+
+  /* ---------------- 头像 ---------------- */
+  function renderAvatar() {
+    var box = $('avatarPreview');
+    box.innerHTML = '';
+    var a = site.profile.avatar;
+    if (a) {
+      var img = el('img');
+      img.src = a;
+      img.onerror = function () { box.textContent = (site.profile.name || '·').slice(0, 1); };
+      box.appendChild(img);
+    } else {
+      box.textContent = (site.profile.name || '·').slice(0, 1);
+    }
+  }
+
+  $('pickAvatar').addEventListener('click', function () { $('avatarFile').click(); });
+  $('clearAvatar').addEventListener('click', function () {
+    site.profile.avatar = '';
+    var inp = document.querySelector('[data-scope="profile"][data-field="avatar"]');
+    if (inp) inp.value = '';
+    renderAvatar(); markDirty();
+  });
+  // 共用：把本地图丢给 /api/upload，成功后回调 URL
+  function uploadImage(f, done) {
+    if (!f) return;
+    if (f.size > 6 * 1024 * 1024) { toast('图不能超过 6MB'); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      toast('上传中…');
+      fetch('/api/upload', {
+        method: 'POST',
+        headers: headers(true),
+        body: JSON.stringify({ name: f.name, data: String(reader.result) })
+      })
+        .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
+        .then(function (o) {
+          if (o.r.status === 401) { $('gate').classList.add('show'); toast('需要口令'); return; }
+          if (!o.j.ok) { toast(o.j.error || '上传失败'); return; }
+          done(o.j.url, o.j.via);
+          toast(o.j.via === 'github' ? '已传到图床，记得保存' : '已存到本机，记得保存');
+        })
+        .catch(function () { toast('上传失败'); });
+    };
+    reader.readAsDataURL(f);
+  }
+
+  $('avatarFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    uploadImage(f, function (url) {
+      site.profile.avatar = url;
+      var inp = document.querySelector('[data-scope="profile"][data-field="avatar"]');
+      if (inp) inp.value = url;
+      renderAvatar(); markDirty();
+    });
+  });
+
+  /* ---------------- 背景图 ---------------- */
+  $('pickBg').addEventListener('click', function () { $('bgFile').click(); });
+  $('clearBg').addEventListener('click', function () {
+    site.appearance.bgImage = '';
+    var inp = document.querySelector('[data-scope="appearance"][data-field="bgImage"]');
+    if (inp) inp.value = '';
+    markDirty();
+  });
+  $('bgFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    uploadImage(f, function (url) {
+      site.appearance.bgImage = url;
+      var inp = document.querySelector('[data-scope="appearance"][data-field="bgImage"]');
+      if (inp) inp.value = url;
+      markDirty();
+    });
+  });
+
+  /* ---------------- 公告配图 ---------------- */
+  $('pickNoticeImg').addEventListener('click', function () { $('noticeImgFile').click(); });
+  $('clearNoticeImg').addEventListener('click', function () {
+    site.features.notice.image = '';
+    var inp = document.querySelector('[data-scope="notice"][data-field="image"]');
+    if (inp) inp.value = '';
+    markDirty();
+  });
+  $('noticeImgFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    uploadImage(f, function (url) {
+      site.features.notice.image = url;
+      var inp = document.querySelector('[data-scope="notice"][data-field="image"]');
+      if (inp) inp.value = url;
+      markDirty();
+    });
+  });
+
+  // 显示上传走哪条通道
+  function loadUploadStatus() {
+    fetch('/api/upload/status', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (s) {
+        var el = $('uploadVia');
+        if (!el) return;
+        if (s.via === 'github') {
+          el.textContent = '上传走图床：' + s.user + '/' + s.repo + '（' + s.branch + '），CDN 是 jsDelivr';
+        } else {
+          el.textContent = '上传存本机 public/uploads（图床没连上' + (s.note ? '：' + s.note : '') + '）';
+        }
+      })
+      .catch(function () { /* 忽略 */ });
+  }
+
+  /* ---------------- 输入绑定 ---------------- */
+  function handleField(t) {
+    if (!t || !t.dataset || !t.dataset.scope) return;
+    var scope = t.dataset.scope, field = t.dataset.field;
+    var val = t.type === 'checkbox' ? t.checked
+      : (t.type === 'range' ? Number(t.value) : t.value);
+
+    if (scope === 'site') site[field] = val;
+    else if (scope === 'profile') site.profile[field] = val;
+    else if (scope === 'appearance') site.appearance[field] = val;
+    else if (scope === 'features') site.features[field] = val;
+    else if (scope === 'notice') site.features.notice[field] = val;
+    else if (scope === 'social') {
+      var i = Number(t.dataset.index);
+      if (site.profile.socials[i]) site.profile.socials[i][field] = val;
+    } else if (scope === 'card') {
+      var ci = Number(t.dataset.index);
+      if (site.cards[ci]) site.cards[ci][field] = val;
+    } else if (scope === 'item') {
+      var ci2 = Number(t.dataset.card), ii = Number(t.dataset.index);
+      if (site.cards[ci2] && site.cards[ci2].items && site.cards[ci2].items[ii]) {
+        site.cards[ci2].items[ii][field] = val;
+      }
+    } else if (scope === 'gitem') {
+      var gci = Number(t.dataset.card), gii = Number(t.dataset.index);
+      var gc = site.cards[gci];
+      if (gc && gc.items && gc.items[gii]) gc.items[gii][field] = val;
+    }
+
+    if (scope === 'profile' && (field === 'name' || field === 'avatar')) renderAvatar();
+    if (scope === 'site' && field === 'slug') renderSlug();
+    if (scope === 'appearance') {
+      if (field === 'accent') syncAccent(val);
+      if (field === 'bgType') updateBgFields();
+      if (field === 'radius') $('radiusOut').textContent = val;
+    }
+    if (scope === 'notice' && field === 'enabled') updateNoticeFields();
+    markDirty();
+  }
+  document.addEventListener('input', function (e) { handleField(e.target); });
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.dataset && (t.tagName === 'SELECT' || t.type === 'checkbox')) handleField(t);
+  });
+
+  function syncAccent(v) {
+    var hex = String(v || '').trim();
+    var ok = /^#[0-9a-f]{6}$/i.test(hex);
+    var pick = $('accentPick'), text = $('accentText');
+    if (!ok) return;
+    if (pick && pick.value.toLowerCase() !== hex.toLowerCase()) pick.value = hex;
+    if (text && text.value.toLowerCase() !== hex.toLowerCase()) text.value = hex;
+  }
+
+  function updateBgFields() {
+    var t = site.appearance.bgType || 'gradient';
+    document.querySelectorAll('[data-bgfield]').forEach(function (n) {
+      n.style.display = n.dataset.bgfield === t ? '' : 'none';
+    });
+    // 两个颜色框共用一个字段，切到渐变时把另一个也同步
+    var c1 = $('bgColorPick'), c2 = $('bgColorPick2');
+    if (c1) c1.value = site.appearance.bgColor || '#0a0c11';
+    if (c2) c2.value = site.appearance.bgColor || '#0a0c11';
+    var c22 = $('bgColor2Pick');
+    if (c22) c22.value = site.appearance.bgColor2 || '#141b2e';
+  }
+
+  function updateNoticeFields() {
+    var on = !!site.features.notice.enabled;
+    var f1 = $('noticeFields'), f2 = $('noticeImgField');
+    if (f1) f1.style.display = on ? '' : 'none';
+    if (f2) f2.style.display = on ? '' : 'none';
+  }
+
+  function renderAppearance() {
+    var a = site.appearance;
+    syncAccent(a.accent);
+    document.querySelectorAll('[data-scope="appearance"]').forEach(function (inp) {
+      var f = inp.dataset.field;
+      if (inp.type === 'checkbox') inp.checked = a[f] !== false && a[f] !== undefined ? !!a[f] : false;
+      else if (f === 'accent' && inp.type === 'checkbox') return;
+      else inp.value = a[f] == null ? '' : a[f];
+    });
+    // 颜色框要用合法 hex，否则浏览器会显示成黑色
+    if (!/^#[0-9a-f]{6}$/i.test(a.accent || '')) a.accent = '#6f7bff';
+    if (!/^#[0-9a-f]{6}$/i.test(a.bgColor || '')) a.bgColor = '#0a0c11';
+    if (!/^#[0-9a-f]{6}$/i.test(a.bgColor2 || '')) a.bgColor2 = '#141b2e';
+    $('accentPick').value = a.accent;
+    $('accentText').value = a.accent;
+    $('radiusRange').value = a.radius;
+    $('radiusOut').textContent = a.radius;
+    $('arrowCheck').checked = a.arrow !== false;
+    updateBgFields();
+  }
+
+  function renderFeatures() {
+    var f = site.features;
+    $('searchCheck').checked = !!f.search;
+    $('noticeCheck').checked = !!f.notice.enabled;
+    document.querySelectorAll('[data-scope="notice"]').forEach(function (inp) {
+      var v = f.notice[inp.dataset.field];
+      if (inp.type === 'checkbox') inp.checked = !!v;
+      else inp.value = v == null ? '' : v;
+    });
+    updateNoticeFields();
+  }
+
+  /* ---------------- 标签 ---------------- */
+  function renderTags() {
+    var box = $('tagsBox');
+    box.innerHTML = '';
+    (site.profile.tags || []).forEach(function (tag, i) {
+      var chip = el('span', 'tag-chip');
+      chip.appendChild(document.createTextNode(tag));
+      var x = el('button', null, '×');
+      x.type = 'button';
+      x.title = '删除';
+      x.addEventListener('click', function () {
+        site.profile.tags.splice(i, 1);
+        renderTags(); markDirty();
+      });
+      chip.appendChild(x);
+      box.appendChild(chip);
+    });
+    var add = el('button', null, '＋ 加标签');
+    add.type = 'button';
+    add.className = 'ghost';
+    add.addEventListener('click', function () {
+      var v = prompt('标签名（不带 #）');
+      if (!v) return;
+      v = v.trim().replace(/^#/, '');
+      if (!v) return;
+      site.profile.tags = site.profile.tags || [];
+      if (site.profile.tags.indexOf(v) < 0) site.profile.tags.push(v);
+      renderTags(); markDirty();
+    });
+    box.appendChild(add);
+  }
+
+  /* ---------------- 社交 ---------------- */
+  function renderSocials() {
+    var box = $('socialsBox');
+    box.innerHTML = '';
+    var list = site.profile.socials || [];
+    if (!list.length) {
+      box.appendChild(el('div', null, '还没加社交图标。'));
+      box.lastChild.style.cssText = 'font-size:12.5px;color:var(--muted);padding:10px 0';
+    }
+    list.forEach(function (s, i) {
+      var row = el('div', 'social-row');
+
+      var ico = el('input');
+      ico.type = 'text';
+      ico.className = 'ico';
+      ico.value = s.icon || '';
+      ico.placeholder = '🔗';
+      ico.dataset.scope = 'social'; ico.dataset.index = i; ico.dataset.field = 'icon';
+      ico.title = '图标（一个 emoji）';
+
+      var lbl = el('input');
+      lbl.type = 'text';
+      lbl.className = 'lbl';
+      lbl.value = s.label || '';
+      lbl.placeholder = '名称，如 哔哩哔哩';
+      lbl.dataset.scope = 'social'; lbl.dataset.index = i; lbl.dataset.field = 'label';
+
+      var url = el('input');
+      url.type = 'text';
+      url.className = 'url';
+      url.value = s.url || '';
+      url.placeholder = 'https://… 或 mailto:…';
+      url.dataset.scope = 'social'; url.dataset.index = i; url.dataset.field = 'url';
+
+      var del = el('button', 'ghost icon-btn', '✕');
+      del.type = 'button';
+      del.className = 'danger icon-btn del';
+      del.title = '删除';
+      del.addEventListener('click', function () {
+        site.profile.socials.splice(i, 1);
+        renderSocials(); markDirty();
+      });
+
+      row.appendChild(ico); row.appendChild(lbl); row.appendChild(url); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  $('addSocial').addEventListener('click', function () {
+    site.profile.socials = site.profile.socials || [];
+    site.profile.socials.push({ icon: '🔗', label: '', url: '' });
+    renderSocials(); markDirty();
+  });
+
+  /* ---------------- 卡片 ---------------- */
+  function renderCards() {
+    var box = $('cardsBox');
+    box.innerHTML = '';
+    var cards = site.cards || [];
+    $('cardCount').textContent = cards.length ? '共 ' + cards.length + ' 张' : '';
+    if (!cards.length) {
+      var e = el('div', null, '还没有卡片。');
+      e.style.cssText = 'font-size:12.5px;color:var(--muted);padding:12px 0';
+      box.appendChild(e);
+    }
+    cards.forEach(function (c, i) {
+      var node;
+      if (c.type === 'gallery') node = galleryEditor(c, i);
+      else if (c.type === 'image') node = imageEditor(c, i);
+      else node = cardEditor(c, i, cards.length);
+      box.appendChild(node);
+    });
+  }
+
+  function moveCard(from, to) {
+    if (to < 0 || to >= site.cards.length) return;
+    var c = site.cards.splice(from, 1)[0];
+    site.cards.splice(to, 0, c);
+    renderCards(); markDirty();
+  }
+
+  // 卡片头（类型徽章 + 标题 + 显隐/上移/下移/删除）
+  function buildHead(c, i, kind) {
+    var head = el('div', 'card-head');
+    head.appendChild(el('span', 'badge', kind));
+    head.appendChild(el('span', 'ttl', (c.icon ? c.icon + ' ' : '') + (c.title || '未命名')));
+
+    var eye = el('button', 'ghost icon-btn', c.hidden ? '🚫' : '👁');
+    eye.type = 'button';
+    eye.title = c.hidden ? '当前隐藏，点一下显示' : '当前显示，点一下隐藏';
+    eye.addEventListener('click', function () {
+      c.hidden = !c.hidden;
+      renderCards(); markDirty();
+      toast(c.hidden ? '已设为隐藏，保存后主页不再显示' : '已设为显示');
+    });
+    var up = el('button', 'ghost icon-btn', '↑');
+    up.type = 'button'; up.title = '上移';
+    up.addEventListener('click', function () { moveCard(i, i - 1); });
+    var down = el('button', 'ghost icon-btn', '↓');
+    down.type = 'button'; down.title = '下移';
+    down.addEventListener('click', function () { moveCard(i, i + 1); });
+    var del = el('button', 'danger icon-btn', '✕');
+    del.type = 'button'; del.title = '删除这张卡';
+    del.addEventListener('click', function () {
+      if (!confirm('删掉「' + (c.title || '未命名') + '」？')) return;
+      site.cards.splice(i, 1);
+      renderCards(); markDirty();
+    });
+    [eye, up, down, del].forEach(function (n) { head.appendChild(n); });
+    return head;
+  }
+
+  // 上传图片后把 URL 交给回调（图床 / 本地自动选）
+  function pickAndUpload(done) {
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/png,image/jpeg,image/webp';
+    inp.style.display = 'none';
+    document.body.appendChild(inp);
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0];
+      document.body.removeChild(inp);
+      uploadImage(f, done);
+    });
+    inp.click();
+  }
+
+  // 图集卡编辑器
+  function galleryEditor(c, i) {
+    var block = el('div', 'card-block');
+    if (c.hidden) block.style.opacity = '.55';
+    block.appendChild(buildHead(c, i, '图集'));
+
+    var body = el('div', 'card-body');
+    var grid = el('div', 'grid');
+    grid.appendChild(field('图标', iconField('card', i, 'icon', c.icon || '', '🖼️')));
+    grid.appendChild(field('标题', input('card', i, 'title', c.title || '', '图集')));
+    var full = field('副标题（可空）', input('card', i, 'desc', c.desc || '', '一句说明'));
+    full.className = 'field full';
+    grid.appendChild(full);
+    body.appendChild(grid);
+
+    c.items = c.items || [];
+    var wrap = el('div');
+    wrap.style.marginTop = '14px';
+
+    c.items.forEach(function (it, ii) {
+      var b = el('div', 'item-block');
+      var r1 = el('div', 'row');
+      var thumb = el('img', 'thumb');
+      if (it.image) thumb.src = it.image; else thumb.style.visibility = 'hidden';
+      thumb.alt = '';
+      var change = el('button', null, it.image ? '换图' : '上传图片');
+      change.type = 'button';
+      change.addEventListener('click', function () {
+        pickAndUpload(function (url) { it.image = url; renderCards(); markDirty(); });
+      });
+      var del = el('button', 'danger icon-btn', '✕');
+      del.type = 'button'; del.title = '删掉这张图';
+      del.addEventListener('click', function () {
+        c.items.splice(ii, 1);
+        renderCards(); markDirty();
+      });
+      r1.appendChild(thumb); r1.appendChild(change); r1.appendChild(del);
+
+      var r2 = el('div', 'row');
+      r2.style.marginTop = '8px';
+      r2.appendChild(input('gitem', ii, 'url', it.url || '', '点图后跳去（可空）', i));
+
+      var r3 = el('div', 'row');
+      r3.style.marginTop = '8px';
+      r3.appendChild(input('gitem', ii, 'tag', it.tag || '', '角标文字（可空）', i));
+
+      b.appendChild(r1); b.appendChild(r2); b.appendChild(r3);
+      wrap.appendChild(b);
+    });
+
+    var add = el('button', null, '＋ 加一张图');
+    add.type = 'button';
+    add.addEventListener('click', function () {
+      c.items.push({ image: '', url: '', tag: '' });
+      renderCards(); markDirty();
+    });
+    wrap.appendChild(add);
+    body.appendChild(wrap);
+    block.appendChild(body);
+    return block;
+  }
+
+  // 单图卡编辑器
+  function imageEditor(c, i) {
+    var block = el('div', 'card-block');
+    if (c.hidden) block.style.opacity = '.55';
+    block.appendChild(buildHead(c, i, '单图'));
+
+    var body = el('div', 'card-body');
+    var thumb = el('img', 'thumb big');
+    thumb.alt = '';
+    if (c.image) thumb.src = c.image; else thumb.style.display = 'none';
+    thumb.style.width = '100%';
+    thumb.style.marginBottom = '10px';
+    body.appendChild(thumb);
+
+    var row1 = el('div', 'row');
+    var change = el('button', null, c.image ? '换图' : '上传图片');
+    change.type = 'button';
+    change.addEventListener('click', function () {
+      pickAndUpload(function (url) { c.image = url; renderCards(); markDirty(); });
+    });
+    var clear = el('button', 'ghost', '清除');
+    clear.type = 'button';
+    clear.addEventListener('click', function () { c.image = ''; renderCards(); markDirty(); });
+    row1.appendChild(change); row1.appendChild(clear);
+    body.appendChild(row1);
+
+    var grid = el('div', 'grid');
+    grid.style.marginTop = '12px';
+    var t = field('标题（可空）', input('card', i, 'title', c.title || '', '一张图'));
+    t.className = 'field full';
+    grid.appendChild(t);
+    var u = field('点图后跳去（可空）', input('card', i, 'url', c.url || '', 'https://…'));
+    u.className = 'field full';
+    grid.appendChild(u);
+    body.appendChild(grid);
+
+    block.appendChild(body);
+    return block;
+  }
+
+  // 「链接 / 图片」切换（分组子项通用）
+  function itemKindSwitch(it, onSwitch) {
+    var wrap = el('span', 'kind-switch');
+    function b(label, val) {
+      var cur = it.kind === 'image' ? 'image' : 'link';
+      var btn = el('button', cur === val ? 'on' : '', label);
+      btn.type = 'button';
+      btn.addEventListener('click', function () {
+        if (cur === val) return;
+        if (val === 'image') {
+          it.kind = 'image';
+          it.mode = it.mode || 'single';
+          if (!Array.isArray(it.images)) it.images = [];
+          if (it.image == null) it.image = '';
+        } else {
+          delete it.kind;
+          delete it.mode;
+        }
+        onSwitch();
+      });
+      return btn;
+    }
+    wrap.appendChild(b('链接', 'link'));
+    wrap.appendChild(b('图片', 'image'));
+    return wrap;
+  }
+
+  // 分组里的图片子项：单独挂图（single）/ 轮播（carousel）
+  function imageItemEditor(it, ii, c, i) {
+    var block2 = el('div', 'item-block');
+    if (it.hidden) block2.classList.add('is-hidden');
+
+    var head = el('div', 'item-head');
+    head.appendChild(el('span', 'item-no', '#' + (ii + 1)));
+    head.appendChild(el('span', 'item-summary',
+      (it.title || '(图片)') + (it.mode === 'carousel' ? ' · 轮播' : ' · 单图')));
+    head.appendChild(itemKindSwitch(it, function () { renderCards(); markDirty(); }));
+
+    var eye = el('button', 'ghost icon-btn', it.hidden ? '🚫' : '👁');
+    eye.type = 'button';
+    eye.title = it.hidden ? '已隐藏（点一下显示）' : '隐藏这条（主页不显示，不删）';
+    eye.addEventListener('click', function () { it.hidden = !it.hidden; renderCards(); markDirty(); });
+    var dl = el('button', 'danger icon-btn', '✕');
+    dl.type = 'button'; dl.title = '删除';
+    dl.addEventListener('click', function () { c.items.splice(ii, 1); renderCards(); markDirty(); });
+    head.appendChild(eye);
+    head.appendChild(dl);
+
+    // 展示方式：单独挂图 / 轮播
+    var mode = el('div', 'mode-switch');
+    mode.appendChild(el('span', 'ms-label', '展示'));
+    function modeBtn(label, val) {
+      var b = el('button', it.mode === val ? 'on' : '', label);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        if (it.mode === val) return;
+        it.mode = val;
+        if (val === 'carousel' && !Array.isArray(it.images)) it.images = [];
+        renderCards(); markDirty();
+      });
+      return b;
+    }
+    mode.appendChild(modeBtn('单独挂图', 'single'));
+    mode.appendChild(modeBtn('轮播', 'carousel'));
+
+    var r0 = el('div', 'row');
+    r0.appendChild(input('item', ii, 'title', it.title || '', '名称（可空）', i));
+    var r0b = el('div', 'row');
+    r0b.style.marginTop = '8px';
+    r0b.appendChild(input('item', ii, 'desc', it.desc || '', '副标题（可空）', i));
+
+    block2.appendChild(head);
+    block2.appendChild(mode);
+    block2.appendChild(r0);
+    block2.appendChild(r0b);
+
+    if (it.mode === 'carousel') {
+      it.images = Array.isArray(it.images) ? it.images : [];
+      var list = el('div');
+      list.style.marginTop = '10px';
+      it.images.forEach(function (im, k) {
+        var row = el('div', 'img-row');
+        var thumb = el('img', 'thumb');
+        if (im.image) thumb.src = im.image; else thumb.style.visibility = 'hidden';
+        var chg = el('button', null, im.image ? '换图' : '上传');
+        chg.type = 'button';
+        chg.addEventListener('click', function () {
+          pickAndUpload(function (url) { im.image = url; renderCards(); markDirty(); });
+        });
+        var rmv = el('button', 'danger icon-btn', '✕');
+        rmv.type = 'button'; rmv.title = '删掉这张';
+        rmv.addEventListener('click', function () {
+          it.images.splice(k, 1); renderCards(); markDirty();
+        });
+        row.appendChild(thumb); row.appendChild(chg); row.appendChild(rmv);
+
+        var urlI = el('input');
+        urlI.type = 'text';
+        urlI.value = im.url || '';
+        urlI.placeholder = '点图后跳去（可空）';
+        urlI.addEventListener('input', function () { im.url = urlI.value; markDirty(); });
+        var tagI = el('input');
+        tagI.type = 'text';
+        tagI.value = im.tag || '';
+        tagI.placeholder = '角标（可空）';
+        tagI.addEventListener('input', function () { im.tag = tagI.value; markDirty(); });
+
+        var r2 = el('div', 'row');
+        r2.style.marginTop = '6px';
+        r2.appendChild(urlI);
+        r2.appendChild(tagI);
+        list.appendChild(row);
+        list.appendChild(r2);
+      });
+      var add = el('button', null, '＋ 加一张图');
+      add.type = 'button';
+      add.style.marginTop = '8px';
+      add.addEventListener('click', function () {
+        it.images.push({ image: '', url: '', tag: '' });
+        renderCards(); markDirty();
+      });
+      list.appendChild(add);
+      block2.appendChild(list);
+    } else {
+      var thumb = el('img', 'thumb big');
+      thumb.style.width = '100%';
+      thumb.style.maxHeight = '180px';
+      thumb.style.objectFit = 'contain';
+      if (it.image) thumb.src = it.image; else thumb.style.display = 'none';
+
+      var btns = el('div', 'row');
+      btns.style.marginTop = '8px';
+      var chg = el('button', null, it.image ? '换图' : '上传图片');
+      chg.type = 'button';
+      chg.addEventListener('click', function () {
+        pickAndUpload(function (url) { it.image = url; renderCards(); markDirty(); });
+      });
+      var clr = el('button', 'ghost', '清除');
+      clr.type = 'button';
+      clr.addEventListener('click', function () { it.image = ''; renderCards(); markDirty(); });
+      btns.appendChild(chg);
+      btns.appendChild(clr);
+
+      var urlI = el('input');
+      urlI.type = 'text';
+      urlI.value = it.url || '';
+      urlI.placeholder = '点图后跳去（可空）';
+      urlI.addEventListener('input', function () { it.url = urlI.value; markDirty(); });
+      var urlRow = el('div', 'row');
+      urlRow.style.marginTop = '8px';
+      urlRow.appendChild(urlI);
+
+      block2.appendChild(thumb);
+      block2.appendChild(btns);
+      block2.appendChild(urlRow);
+    }
+    return block2;
+  }
+
+  function cardEditor(c, i, total) {
+    var isGroup = c.type === 'group' || (Array.isArray(c.items) && c.items.length > 0);
+    var block = el('div', 'card-block');
+    if (isGroup) block.classList.add('is-group');
+
+    /* 头 */
+    var head = buildHead(c, i, isGroup ? '分组' : '链接');
+    if (c.hidden) block.style.opacity = '.55';
+    block.appendChild(head);
+
+    /* 体 */
+    var body = el('div', 'card-body');
+    var grid = el('div', 'grid');
+
+    grid.appendChild(field('图标（不传则自动抓网站图标）', linkIconField('card', i, c.iconImg || '')));
+    grid.appendChild(field('标题', input('card', i, 'title', c.title || '', '名称')));
+    var full = field('副标题（可空）', input('card', i, 'desc', c.desc || '', '一句说明'));
+    full.className = 'field full';
+    grid.appendChild(full);
+    body.appendChild(grid);
+
+    if (!isGroup) {
+      var urlInput = input('card', i, 'url', c.url || '', 'https://…');
+      var urlBadge = el('span', 'lc-badge');
+      var urlRow = el('div', 'link-check-row');
+      urlRow.appendChild(urlInput);
+      urlRow.appendChild(checkButton(function () { return urlInput.value; }, urlBadge));
+      urlRow.appendChild(urlBadge);
+      var urlField = field('链接地址', urlRow);
+      urlField.className = 'field full';
+      urlField.style.marginTop = '12px';
+      body.appendChild(urlField);
+
+      var toGroup = el('button', null, '改成「分组」');
+      toGroup.type = 'button';
+      toGroup.style.marginTop = '12px';
+      toGroup.addEventListener('click', function () {
+        c.type = 'group';
+        c.items = c.items || [];
+        renderCards(); markDirty();
+      });
+      body.appendChild(toGroup);
+    } else {
+      c.type = 'group';
+      c.items = c.items || [];
+      var itemsWrap = el('div');
+      itemsWrap.style.marginTop = '14px';
+
+      c.items.forEach(function (it, ii) {
+        if (it.kind === 'image') {
+          itemsWrap.appendChild(imageItemEditor(it, ii, c, i));
+          return;
+        }
+        var block2 = el('div', 'item-block');
+        if (it.hidden) block2.classList.add('is-hidden');
+
+        // 头：序号 + 摘要 + 链接/图片切换 + 隐藏 / 删除
+        var head = el('div', 'item-head');
+        head.appendChild(el('span', 'item-no', '#' + (ii + 1)));
+        head.appendChild(el('span', 'item-summary', it.title || '(未命名)'));
+        head.appendChild(itemKindSwitch(it, function () { renderCards(); markDirty(); }));
+        var eye = el('button', 'ghost icon-btn', it.hidden ? '🚫' : '👁');
+        eye.type = 'button';
+        eye.title = it.hidden ? '已隐藏（点一下显示）' : '隐藏这条（主页不显示，不删）';
+        eye.addEventListener('click', function () {
+          it.hidden = !it.hidden;
+          renderCards(); markDirty();
+        });
+        var dl = el('button', 'danger icon-btn', '✕');
+        dl.type = 'button';
+        dl.title = '删除';
+        dl.addEventListener('click', function () {
+          c.items.splice(ii, 1);
+          renderCards(); markDirty();
+        });
+        head.appendChild(eye);
+        head.appendChild(dl);
+
+        // 字段
+        var r1 = el('div', 'row');
+        var ic = linkIconField('item', ii, it.iconImg || '', i);
+        ic.style.maxWidth = '180px';
+        var tt = input('item', ii, 'title', it.title || '', '子链接名称', i);
+        r1.appendChild(ic);
+        r1.appendChild(tt);
+
+        var r2 = el('div', 'row');
+        r2.style.marginTop = '8px';
+        var ds = input('item', ii, 'desc', it.desc || '', '副标题（可空）', i);
+        r2.appendChild(ds);
+
+        var r3 = el('div', 'row link-check-row');
+        r3.style.marginTop = '8px';
+        var uu = input('item', ii, 'url', it.url || '', 'https://…', i);
+        var uuBadge = el('span', 'lc-badge');
+        r3.appendChild(uu);
+        r3.appendChild(checkButton(function () { return uu.value; }, uuBadge));
+        r3.appendChild(uuBadge);
+
+        block2.appendChild(head);
+        block2.appendChild(r1);
+        block2.appendChild(r2);
+        block2.appendChild(r3);
+        itemsWrap.appendChild(block2);
+      });
+
+      var addItem = el('button', null, '＋ 加一条');
+      addItem.type = 'button';
+      addItem.addEventListener('click', function () {
+        c.items.push({ icon: '🔗', title: '', desc: '', url: '' });
+        renderCards(); markDirty();
+      });
+      itemsWrap.appendChild(addItem);
+
+      var addImg = el('button', 'ghost', '＋ 加图');
+      addImg.type = 'button';
+      addImg.style.marginLeft = '8px';
+      addImg.title = '往这个分组里放一张图（可再选单图 / 轮播）';
+      addImg.addEventListener('click', function () {
+        c.items.push({ kind: 'image', mode: 'single', icon: '🖼', title: '', desc: '', image: '', url: '' });
+        renderCards(); markDirty();
+      });
+      itemsWrap.appendChild(addImg);
+
+      var toLink = el('button', 'ghost', '改成「单个链接」');
+      toLink.type = 'button';
+      toLink.style.marginLeft = '8px';
+      toLink.addEventListener('click', function () {
+        if (c.items.length) { toast('先把这个分组里的子链接删掉'); return; }
+        c.type = 'link';
+        renderCards(); markDirty();
+      });
+      itemsWrap.appendChild(toLink);
+
+      body.appendChild(itemsWrap);
+    }
+
+    block.appendChild(body);
+    return block;
+  }
+
+  function field(labelText, control) {
+    var f = el('div', 'field');
+    f.appendChild(el('label', null, labelText));
+    f.appendChild(control);
+    return f;
+  }
+  function input(scope, index, fld, value, placeholder, cardIndex) {
+    var n = el('input');
+    n.type = 'text';
+    n.dataset.scope = scope;
+    n.dataset.index = index;
+    n.dataset.field = fld;
+    if (cardIndex != null) n.dataset.card = cardIndex;
+    n.value = value;
+    if (placeholder) n.placeholder = placeholder;
+    return n;
+  }
+
+  var EMOJI_GROUPS = [
+    ['常用', ['🔗','📁','📂','🖼️','📷','🎬','🎵','🎮','📄','📝','📌','⭐','🔥','💡','🎁','🌟']],
+    ['视频影视', ['🎬','🎥','📺','🎞️','🍿','🎭','🎤','🎧','📡','🎦']],
+    ['图片设计', ['🖼️','🎨','📷','📸','🌄','🌈','✨','💫','🖌️','🖍️']],
+    ['动漫游戏', ['🎮','👾','🕹️','🦸','🐉','🧙','⚔️','🎲','🃏','🎯']],
+    ['社交聊天', ['💬','📢','📣','✉️','📮','👥','🤝','❤️','💌','🗨️']],
+    ['文档工具', ['📄','📋','📚','🗂️','🗃️','🔧','⚙️','🔍','🛠️','📦']],
+    ['生活其他', ['🌐','🛒','💰','🏠','🚀','🧩','🍀','☕','🎉','🌙']]
+  ];
+
+  var emojiPanel = null;
+
+  function closeEmojiPanel() {
+    if (!emojiPanel) return;
+    document.removeEventListener('pointerdown', onDocPointerDown, true);
+    emojiPanel.remove();
+    emojiPanel = null;
+  }
+  function onDocPointerDown(e) {
+    if (emojiPanel && !emojiPanel.contains(e.target)) closeEmojiPanel();
+  }
+  function openEmojiPanel(target) {
+    closeEmojiPanel();
+    var p = el('div', 'emoji-panel');
+    EMOJI_GROUPS.forEach(function (g) {
+      p.appendChild(el('div', 'emoji-cat', g[0]));
+      var grid = el('div', 'emoji-grid');
+      g[1].forEach(function (ch) {
+        var b = el('button', 'emoji-cell', ch);
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          target.value = ch;
+          target.dispatchEvent(new Event('input', { bubbles: true }));
+          closeEmojiPanel();
+        });
+        grid.appendChild(b);
+      });
+      p.appendChild(grid);
+    });
+    document.body.appendChild(p);
+    var r = target.getBoundingClientRect();
+    var left = Math.max(8, Math.min(r.left, window.innerWidth - p.offsetWidth - 8));
+    var top = r.bottom + 6;
+    if (top + p.offsetHeight > window.innerHeight - 8) {
+      top = Math.max(8, r.top - p.offsetHeight - 6);
+    }
+    p.style.left = left + 'px';
+    p.style.top = top + 'px';
+    emojiPanel = p;
+    setTimeout(function () {
+      document.addEventListener('pointerdown', onDocPointerDown, true);
+    }, 0);
+  }
+
+  function iconField(scope, index, fld, value, placeholder, cardIndex) {
+    var wrap = el('div', 'icon-pick');
+    var n = input(scope, index, fld, value, placeholder, cardIndex);
+    var btn = el('button', 'ghost pick-btn', '😀');
+    btn.type = 'button';
+    btn.title = '选择图标';
+    btn.addEventListener('click', function () { openEmojiPanel(n); });
+    wrap.appendChild(n);
+    wrap.appendChild(btn);
+    return wrap;
+  }
+
+  // 链接图标：上传图片（未上传时前台自动抓网站 favicon）
+  function linkIconField(scope, index, valueImg, cardIndex) {
+    var wrap = el('div', 'link-icon');
+
+    var hidden = el('input');
+    hidden.type = 'hidden';
+    hidden.dataset.scope = scope;
+    hidden.dataset.index = index;
+    hidden.dataset.field = 'iconImg';
+    if (cardIndex != null) hidden.dataset.card = cardIndex;
+    hidden.value = valueImg || '';
+
+    var preview = el('span', 'lp-preview');
+    function paint() {
+      preview.innerHTML = '';
+      if (hidden.value) {
+        var im = document.createElement('img');
+        im.className = 'lp-img';
+        im.src = hidden.value;
+        preview.appendChild(im);
+      } else {
+        preview.textContent = '自动';
+      }
+    }
+    paint();
+
+    var up = el('button', 'ghost', '上传图片');
+    up.type = 'button';
+    up.addEventListener('click', function () {
+      pickAndUpload(function (url) {
+        hidden.value = url;
+        hidden.dispatchEvent(new Event('input', { bubbles: true }));
+        paint();
+      });
+    });
+
+    var clr = el('button', 'ghost', '清除');
+    clr.type = 'button';
+    clr.addEventListener('click', function () {
+      hidden.value = '';
+      hidden.dispatchEvent(new Event('input', { bubbles: true }));
+      paint();
+    });
+
+    wrap.appendChild(hidden);
+    wrap.appendChild(preview);
+    wrap.appendChild(up);
+    wrap.appendChild(clr);
+    return wrap;
+  }
+
+  // 链接连通性检测按钮
+  function checkButton(getUrl, badge) {
+    var btn = el('button', 'ghost lc-btn', '检测');
+    btn.type = 'button';
+    btn.addEventListener('click', function () {
+      var url = String(getUrl() || '').trim();
+      if (!url) {
+        badge.className = 'lc-badge bad';
+        badge.textContent = '没有地址';
+        return;
+      }
+      badge.className = 'lc-badge busy';
+      badge.textContent = '检测中…';
+      btn.disabled = true;
+      fetch('/api/linkcheck', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: url })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        btn.disabled = false;
+        if (res && res.ok) {
+          badge.className = 'lc-badge ok';
+          badge.textContent = (res.limited ? '可访问（' + res.status + ' 限制）' : '可访问 ' + res.status) + ' · ' + res.ms + 'ms';
+        } else if (res && res.status) {
+          badge.className = 'lc-badge bad';
+          badge.textContent = '异常 ' + res.status + ' · ' + res.ms + 'ms';
+        } else {
+          badge.className = 'lc-badge bad';
+          badge.textContent = '打不开 · ' + ((res && res.error) || '超时');
+        }
+      }).catch(function () {
+        btn.disabled = false;
+        badge.className = 'lc-badge bad';
+        badge.textContent = '检测失败';
+      });
+    });
+    return btn;
+  }
+
+  $('addLink').addEventListener('click', function () {
+    site.cards.push({ type: 'link', icon: '🔗', title: '', desc: '', url: '' });
+    renderCards(); markDirty();
+    var last = $('cardsBox').lastElementChild;
+    if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  $('addGroup').addEventListener('click', function () {
+    site.cards.push({ type: 'group', icon: '📁', title: '', desc: '', items: [{ icon: '🔗', title: '', desc: '', url: '' }] });
+    renderCards(); markDirty();
+    var last = $('cardsBox').lastElementChild;
+    if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  $('addGallery').addEventListener('click', function () {
+    site.cards.push({ type: 'gallery', icon: '🖼️', title: '', desc: '', items: [] });
+    renderCards(); markDirty();
+    var last = $('cardsBox').lastElementChild;
+    if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  $('addImage').addEventListener('click', function () {
+    site.cards.push({ type: 'image', icon: '🖼️', title: '', image: '' });
+    renderCards(); markDirty();
+    var last = $('cardsBox').lastElementChild;
+    if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  /* ---------------- 保存 ---------------- */
+  $('saveBtn').addEventListener('click', function () {
+    var bad = slugIssue(site.slug);
+    if (bad) {
+      setStatus(bad, 'err');
+      $('slugInput').focus();
+      return;
+    }
+    site.slug = String(site.slug || '').trim().toLowerCase();
+    setStatus('保存中…');
+    fetch('/api/site', {
+      method: 'POST',
+      headers: headers(true),
+      body: JSON.stringify(site)
+    })
+      .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
+      .then(function (o) {
+        if (o.r.status === 401) {
+          $('gate').classList.add('show');
+          setStatus('需要口令', 'err');
+          return;
+        }
+        if (!o.j.ok) { setStatus('保存失败：' + (o.j.error || ''), 'err'); return; }
+        dirty = false;
+        setStatus('已保存 ' + new Date().toLocaleTimeString(), 'ok');
+        toast('保存好了');
+      })
+      .catch(function (e) { setStatus('保存失败：' + e.message, 'err'); });
+  });
+
+  /* ---------------- 口令 ---------------- */
+  $('tokenBtn').addEventListener('click', function () {
+    token = $('tokenInput').value.trim();
+    try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
+    $('gate').classList.remove('show');
+    toast('口令已记住');
+  });
+
+  /* ---------------- 导入导出 ---------------- */
+  $('exportBtn').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(site, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'site.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+
+  // 导出成一个自包含的 index.html：内容内联，任何静态空间都能放
+  $('exportHtml').addEventListener('click', function () {
+    fetch('/', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (html) {
+        var json = JSON.stringify(site)
+          .replace(/</g, '\\u003c')
+          .replace(/\u2028/g, '\\u2028')
+          .replace(/\u2029/g, '\\u2029');
+        var inject = '<script>window.__SITE__=' + json + ';<\/script>';
+        var out = html.replace('<!-- SITE_DATA_HERE -->', inject);
+        if (out === html) { toast('导出失败：页面里没找到插入点'); return; }
+        var blob = new Blob([out], { type: 'text/html;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'index.html';
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        toast('已导出 index.html');
+      })
+      .catch(function (e) { toast('导出失败：' + e.message); });
+  });
+  $('importBtn').addEventListener('click', function () { $('importFile').click(); });  $('importFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(String(reader.result));
+        if (!data || typeof data !== 'object') throw new Error('不是对象');
+        site = data;
+        normalize();
+        renderAll();
+        markDirty();
+        toast('已导入，记得点保存');
+      } catch (e) {
+        toast('导入失败：文件不是有效 JSON');
+      }
+    };
+    reader.readAsText(f);
+  });
+
+  window.addEventListener('beforeunload', function (e) {
+    if (!dirty) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>
