@@ -1,9 +1,14 @@
 {
-  "updatedAt": "2026-11-28T11:11:02.564Z",
+  "updatedAt": "2026-11-28T11:11:41.688Z",
   "repo": "chomer158/links",
   "site": "https://chomer158.github.io/links/",
   "base": "https://zhelishijibabangdeshequ.app",
   "links": {
+    "testrot": {
+      "url": "https://example.com/rot",
+      "note": "",
+      "at": "2026-11-28T11:11:38.473Z"
+    },
     "ynu5f": {
       "url": "https://link3.cc/hl81dwpbredodvheptopd2zgh1si0ql",
       "note": "",
