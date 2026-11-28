@@ -2,13 +2,23 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>鲸语图床 · 已上传的图</title>
+<title>鲸语图床 · 传图 / 看图</title>
 <link rel="stylesheet" href="./assets/style.css">
 <style>
-  .top{margin:26px 0 18px}
+  .top{margin:26px 0 16px}
   .top h1{font-size:22px;margin:0 0 6px}
   .top .sub{color:var(--dim);font-size:13.5px;margin:0}
   .top .sub code{font-size:.92em}
+  .upbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:13px;color:var(--dim)}
+  .upbar .upl strong{color:var(--fg);margin-right:6px}
+  .upbar .upl{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .upacts{display:flex;gap:8px;flex-wrap:wrap}
+  .upacts button{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+  #uppick{background:var(--accent);color:#07101f}
+  #uppick:hover{filter:brightness(1.06)}
+  #uptoken{background:#1e2635;color:var(--fg);border:1px solid var(--line);font-weight:500}
+  #uptoken:hover{border-color:var(--accent)}
+  .uplink{font-family:Consolas,ui-monospace,monospace;word-break:break-all;color:#7ee0c0}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:40px}
   .pic{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color .15s,transform .15s}
   .pic:hover{border-color:#33415a;transform:translateY(-1px)}
@@ -33,34 +43,48 @@
 <main class="wrap">
   <div class="top">
     <h1>鲸语图床</h1>
-    <p class="sub">图都存在 <code>github.com/chomer158/img</code>，走 jsDelivr CDN。点一张复制它的链接，右上角「↗」看原图。</p>
+    <p class="sub">图都存在 <code>github.com/chomer158/img</code>，走 jsDelivr CDN。下面直接传，传完自动复制链接；点任意一张图也能复制。</p>
   </div>
+
+  <div class="upbar">
+    <div class="upl"><strong>传图</strong><span id="upmsg">选一张图，传上来就能拿到链接</span></div>
+    <div class="upacts">
+      <input type="file" id="upfile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+      <button id="uppick" type="button">上传图片</button>
+      <button id="uptoken" type="button">设置上传 token</button>
+    </div>
+  </div>
+
   <div class="grid" id="grid"><div class="empty">读取中…</div></div>
 </main>
 
 <footer><div class="wrap">
   <span>鲸语图床 · GitHub + jsDelivr</span>
-  <span>上传：本机 8791 管理页的「鲸语图床」框，或幻想乐园管理页的上传按钮</span>
+  <span>上传需要一次性的 GitHub token（只存在你这台浏览器）</span>
 </div></footer>
 <div id="toast"></div>
 
 <script>
 const REPO = 'chomer158/img';
 const DIR = 'img';
+const BRANCH = 'main';
 const CDNS = [
-  'https://testingcf.jsdelivr.net/gh/' + REPO + '@main/' + DIR + '/',
-  'https://gcore.jsdelivr.net/gh/' + REPO + '@main/' + DIR + '/',
-  'https://fastly.jsdelivr.net/gh/' + REPO + '@main/' + DIR + '/',
-  'https://cdn.jsdelivr.net/gh/' + REPO + '@main/' + DIR + '/'
+  'https://testingcf.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + DIR + '/',
+  'https://gcore.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + DIR + '/',
+  'https://fastly.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + DIR + '/',
+  'https://cdn.jsdelivr.net/gh/' + REPO + '@' + BRANCH + '/' + DIR + '/'
 ];
+const TOKEN_KEY = 'ih-gh-token';
 const grid = document.getElementById('grid');
 const sumEl = document.getElementById('sum');
 const toastEl = document.getElementById('toast');
+const upFile = document.getElementById('upfile');
+const upMsg = document.getElementById('upmsg');
 let toastTimer = null;
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function kb(n){ return n > 1024*1024 ? (n/1024/1024).toFixed(1)+' MB' : Math.max(1,Math.round(n/1024))+' KB' }
-function toast(t){ toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>toastEl.classList.remove('on'), 1600); }
+function toast(t){ toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>toastEl.classList.remove('on'), 1800); }
 function copy(t){
   if(navigator.clipboard && window.isSecureContext){
     navigator.clipboard.writeText(t).then(()=>toast('已复制链接'),()=>toast('复制失败，长按图片看地址'));
@@ -71,9 +95,86 @@ function copy(t){
   }
 }
 
+function getToken(){ try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } }
+function askToken(){
+  const t = prompt('上传要先给一个 GitHub token（只需一次，只存在这台浏览器）。\n\n生成方法：GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens，选仓库 chomer158/img，给 Contents: Read and write。\n\n把 token 贴在这里：');
+  if (t && t.trim()) { try { localStorage.setItem(TOKEN_KEY, t.trim()); } catch {} toast('token 已保存'); return t.trim(); }
+  return '';
+}
+
+async function sha1hex(buf){
+  const d = await crypto.subtle.digest('SHA-1', buf);
+  return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function b64(buf){
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(s);
+}
+function extOf(file){
+  const m = /\.(png|jpe?g|webp|gif)$/i.exec(file.name || '');
+  if (m) return m[1].toLowerCase().replace('jpeg', 'jpg');
+  const byType = { 'image/png':'png', 'image/jpeg':'jpg', 'image/webp':'webp', 'image/gif':'gif' };
+  return byType[file.type] || 'png';
+}
+function ghHeaders(tok){ return { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' }; }
+
+async function uploadOne(file, tok){
+  const buf = await file.arrayBuffer();
+  const name = (await sha1hex(buf)).slice(0, 16) + '.' + extOf(file);
+  const api = 'https://api.github.com/repos/' + REPO + '/contents/' + DIR + '/' + name;
+  const head = await fetch(api, { headers: ghHeaders(tok) });
+  if (head.status === 200) return { url: CDNS[0] + name, name, created: false };
+  const put = await fetch(api, {
+    method: 'PUT',
+    headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders(tok)),
+    body: JSON.stringify({ message: 'upload ' + name, content: b64(buf), branch: BRANCH })
+  });
+  if (!put.ok) {
+    let msg = 'HTTP ' + put.status;
+    try { const j = await put.json(); msg = j.message || msg; } catch {}
+    throw new Error(msg);
+  }
+  return { url: CDNS[0] + name, name, created: true };
+}
+
+document.getElementById('uppick').addEventListener('click', () => {
+  if (!getToken()) { if (!askToken()) return; }
+  upFile.click();
+});
+document.getElementById('uptoken').addEventListener('click', () => {
+  const old = getToken();
+  const t = prompt('现在的 token：' + (old ? old.slice(0, 8) + '…' : '（没设）') + '\n\n换一个就贴新的，清空就输入 - 删掉：');
+  if (t === null) return;
+  if (t.trim() === '-') { try { localStorage.removeItem(TOKEN_KEY); } catch {} toast('token 删了'); return; }
+  if (t.trim()) { try { localStorage.setItem(TOKEN_KEY, t.trim()); } catch {} toast('token 已保存'); }
+});
+
+upFile.addEventListener('change', async () => {
+  const f = upFile.files && upFile.files[0];
+  if (!f) return;
+  const tok = getToken();
+  if (!tok) { upFile.value = ''; return; }
+  if (f.size > 25 * 1024 * 1024) { toast('图太大（上限 25MB）'); upFile.value = ''; return; }
+  upMsg.textContent = '上传中…（' + kb(f.size) + '）';
+  try {
+    const r = await uploadOne(f, tok);
+    upMsg.innerHTML = '好了：<span class="uplink">' + esc(r.url) + '</span>';
+    await navigator.clipboard?.writeText(r.url).catch(()=>{});
+    toast(r.created ? '传好了，链接已复制' : '这张图图床里已经有了，链接已复制');
+    load();
+  } catch (e) {
+    upMsg.textContent = '上传失败：' + e.message;
+  } finally { upFile.value = ''; }
+});
+
 async function load(){
   try {
-    const r = await fetch('https://api.github.com/repos/' + REPO + '/contents/' + DIR + '?ref=main', {cache:'no-store'});
+    const r = await fetch('https://api.github.com/repos/' + REPO + '/contents/' + DIR + '?ref=' + BRANCH, {cache:'no-store'});
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const list = (await r.json()).filter(x => x.type === 'file');
     if (!list.length) { grid.innerHTML = '<div class="empty">图床还是空的</div>'; sumEl.textContent = '0 张'; return; }
