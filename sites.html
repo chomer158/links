@@ -187,6 +187,14 @@ async function run() {
           <span class="arrow">打开 ↗</span>
         </a>`).join('');
       cards = [...grid.querySelectorAll('.site')];
+      // 有 emoji/图标时把背后的首字去掉，免得透出来
+      cards.forEach((c) => {
+        const ico = c.querySelector('.ico');
+        if (ico && ico.querySelector('.em')) {
+          const fb = ico.querySelector('.fb');
+          if (fb) fb.remove();
+        }
+      });
       lastKey = key;
     } else {
       cards.forEach((card) => {
@@ -208,7 +216,7 @@ async function run() {
         st.title = '这个站是 http，而本页是 https，浏览器不允许 https 页面请求 http；不是它掉线';
         return;
       }
-      const res = await probe(s.url, 6000);
+      const res = await probe(s.url, 8000);
       if (res.ok) ok++;
       setState(card, res);
     }));
