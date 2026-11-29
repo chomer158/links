@@ -51,7 +51,9 @@ a{color:inherit;text-decoration:none}
   box-shadow:0 14px 34px -18px rgba(0,0,0,.9),0 0 0 1px rgba(60,200,230,.10)}
 .ico{position:relative;width:44px;height:44px;flex:0 0 auto;border-radius:12px;background:#0b1119;
   border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;font-weight:700;color:var(--acc);font-size:17px}
-.ico img{position:absolute;inset:0;margin:auto;width:26px;height:26px;object-fit:contain}
+.ico .fb{position:absolute;inset:0;display:grid;place-items:center;color:var(--acc);font-weight:700;font-size:17px}
+.ico img{position:absolute;inset:0;margin:auto;width:26px;height:26px;object-fit:contain;z-index:1}
+.ico .em{position:relative;z-index:1;font-size:20px;line-height:1}
 .body{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
 .line1{display:flex;align-items:center;gap:8px;min-width:0}
 .name{font-weight:600;font-size:15px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -123,6 +125,9 @@ function initial(s){return (String(s||'?').trim()[0]||'?').toUpperCase()}
 const ICON_CANDS = ['/apple-touch-icon.png', '/favicon.png', '/favicon.ico'];
 
 function iconHtml(s){
+  const ic = String(s.icon || '').trim();
+  if (ic && !/^https?:/i.test(ic)) return '<span class="em">' + esc(ic) + '</span>';
+  if (/^https?:/i.test(ic)) return '<img src="' + esc(ic) + '" alt="" loading="lazy" referrerpolicy="no-referrer">';
   const o = originOf(s.url);
   if (!o) return '';
   const list = ICON_CANDS.map((p) => o + p);
@@ -170,7 +175,7 @@ async function run() {
     if (key !== lastKey) {
       grid.innerHTML = sites.map((s) => `
         <a class="site" href="${esc(s.url)}" target="_blank" rel="noreferrer">
-          <div class="ico"><span>${esc(initial(s.name))}</span>${iconHtml(s)}</div>
+          <div class="ico"><span class="fb">${esc(initial(s.name))}</span>${iconHtml(s)}</div>
           <div class="body">
             <div class="line1">
               <span class="name">${esc(s.name)}</span>
