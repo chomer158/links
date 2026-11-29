@@ -1,78 +1,130 @@
 <!doctype html>
 <html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>站点目录 · 实时状态</title>
-<link rel="stylesheet" href="./assets/style.css">
+<meta name="theme-color" content="#070b12">
+<title>站点目录 · 鲸语</title>
 <style>
-  .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:26px 0 18px}
-  .top h1{font-size:22px;margin:0}
-  .top .sum{color:var(--dim);font-size:13px}
-  .top .sum b{color:var(--accent2)}
-  .top .spacer{flex:1}
-  .refresh{background:#1e2635;border:1px solid var(--line);color:var(--fg);border-radius:9px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer}
-  .refresh:hover{border-color:var(--accent)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-  .site{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 16px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
-  .site:hover{border-color:#33415a;transform:translateY(-1px)}
-  .site .row1{display:flex;align-items:center;gap:9px}
-  .site .name{font-weight:600;font-size:15px;color:var(--fg)}
-  .site .dot{width:8px;height:8px;border-radius:50%;background:#4d5566;flex:0 0 auto}
-  .site .dot.ok{background:#7ee0c0;box-shadow:0 0 10px rgba(126,224,192,.6)}
-  .site .dot.bad{background:#ff6b6b;box-shadow:0 0 10px rgba(255,107,107,.5)}
-  .site .dot.na{background:#8b93a7}
-  .site .state{margin-left:auto;font-size:12px;color:var(--dim)}
-  .site .state.ok{color:var(--accent2)}
-  .site .state.bad{color:#ff8a8a}
-  .site .host{font-size:12.5px;color:var(--dim);font-family:Consolas,ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .site .note{font-size:12.5px;color:#5f6a7f}
-  .site .open{align-self:flex-start;margin-top:2px;font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
-  .site:hover .open{border-color:var(--accent)}
-  .empty{color:var(--dim);text-align:center;padding:50px 0;border:1px dashed var(--line);border-radius:14px}
-  .foot{margin-top:16px;color:var(--dim);font-size:12px}
-  @media (max-width:600px){.grid{grid-template-columns:1fr}}
+:root{
+  --bg:#070b12; --panel:#0e141d; --panel2:#121a25;
+  --line:#1d2735; --line2:#263243;
+  --fg:#e8eef7; --dim:#93a1b5; --dim2:#66748a;
+  --acc:#3cc8e6; --acc2:#6f8bff; --ok:#3ddc97; --bad:#ff6b6b; --warn:#f7b955;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:
+    radial-gradient(900px 480px at 12% -10%, rgba(60,200,230,.10), transparent 60%),
+    radial-gradient(800px 500px at 88% 0%, rgba(111,139,255,.10), transparent 55%),
+    var(--bg);
+  color:var(--fg);
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.in{display:flex;align-items:center;gap:10px;padding:18px 0 10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.3px}
+.brand .mark{width:26px;height:26px;border-radius:9px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;color:#04101c;font-size:13px;font-weight:800}
+.nav{display:flex;gap:2px;margin-left:8px;flex-wrap:wrap}
+.nav a{font-size:12.5px;color:var(--dim);padding:5px 10px;border-radius:999px;transition:.16s}
+.nav a:hover{color:var(--fg);background:#141c27}
+.nav a.on{color:#04101c;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.spacer{flex:1}
+.chip{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.head{display:flex;align-items:flex-end;gap:14px;margin:26px 0 18px;flex-wrap:wrap}
+.head h1{margin:0;font-size:26px;letter-spacing:.5px;line-height:1.2}
+.head .sub{color:var(--dim);font-size:13px;margin-top:4px}
+.head .sub b{color:var(--acc)}
+.btn{margin-left:auto;border:1px solid var(--line2);background:var(--panel);color:var(--fg);
+  font:inherit;font-size:13px;padding:9px 15px;border-radius:11px;cursor:pointer;transition:.16s}
+.btn:hover{border-color:var(--acc);color:#fff;box-shadow:0 0 0 3px rgba(60,200,230,.10)}
+.btn:active{transform:scale(.98)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.site{position:relative;display:flex;gap:13px;padding:16px;border-radius:16px;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--line);transition:border-color .18s,transform .18s,box-shadow .18s}
+.site:hover{border-color:rgba(60,200,230,.45);transform:translateY(-2px);
+  box-shadow:0 14px 34px -18px rgba(0,0,0,.9),0 0 0 1px rgba(60,200,230,.10)}
+.ico{position:relative;width:44px;height:44px;flex:0 0 auto;border-radius:12px;background:#0b1119;
+  border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;font-weight:700;color:var(--acc);font-size:17px}
+.ico img{position:absolute;inset:0;margin:auto;width:26px;height:26px;object-fit:contain}
+.body{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.line1{display:flex;align-items:center;gap:8px;min-width:0}
+.name{font-weight:600;font-size:15px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim2);
+  border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap;flex:0 0 auto}
+.st .d{width:6px;height:6px;border-radius:50%;background:var(--dim2)}
+.st.ok{color:var(--ok);border-color:rgba(61,220,151,.25);background:rgba(61,220,151,.07)}
+.st.ok .d{background:var(--ok);box-shadow:0 0 8px rgba(61,220,151,.7)}
+.st.bad{color:var(--bad);border-color:rgba(255,107,107,.25);background:rgba(255,107,107,.07)}
+.st.bad .d{background:var(--bad)}
+.st.na{color:var(--warn);border-color:rgba(247,185,85,.25);background:rgba(247,185,85,.07)}
+.st.na .d{background:var(--warn)}
+.host{font-size:12px;color:var(--dim2);font-family:Consolas,ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note{font-size:12.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arrow{position:absolute;right:14px;bottom:12px;font-size:12px;color:var(--dim2);opacity:0;transition:.18s}
+.site:hover .arrow{opacity:1;color:var(--acc)}
+.empty{grid-column:1/-1;color:var(--dim);text-align:center;padding:56px 0;border:1px dashed var(--line2);border-radius:16px}
+.foot{margin:22px 0 34px;color:var(--dim2);font-size:12px}
+@media (max-width:640px){
+  .head h1{font-size:22px}
+  .nav{display:none}
+  .site{padding:14px}
+  .arrow{display:none}
+  .grid{grid-template-columns:1fr}
+}
 </style>
-</head><body>
-<nav class="nav"><div class="wrap">
-  <a class="brand" href="./sites.html"><span class="dot"></span>站点目录</a>
-  <a class="item" href="./">首页</a>
-  <a class="item" href="./links.html">全部短链</a>
-  <a class="item" href="./stats.html">统计</a>
-  <a class="item" href="./new.html">管理</a>
-  <a class="item" href="./account.html">个人中心</a>
-  <a class="item" href="./about.html">关于</a>
+</head>
+<body>
+<header><div class="wrap in">
+  <a class="brand" href="./"><span class="mark">鲸</span>鲸语短链</a>
+  <nav class="nav">
+    <a href="./">首页</a>
+    <a href="./sites.html" class="on">站点目录</a>
+    <a href="./links.html">全部短链</a>
+    <a href="./stats.html">统计</a>
+    <a href="./account.html">个人中心</a>
+    <a href="./about.html">关于</a>
+  </nav>
   <span class="spacer"></span>
-  <span class="tag">实时检测</span>
-</div></nav>
+  <span class="chip">实时检测</span>
+</div></header>
 
 <main class="wrap">
-  <div class="top">
-    <h1>站点目录</h1>
-    <span class="sum" id="sum">检测中…</span>
-    <span class="spacer"></span>
-    <button class="refresh" id="refresh">重新检测</button>
+  <div class="head">
+    <div>
+      <h1>站点目录</h1>
+      <div class="sub" id="sum">检测中…</div>
+    </div>
+    <button class="btn" id="refresh">重新检测</button>
   </div>
   <div class="grid" id="grid"><div class="empty">读取中…</div></div>
   <div class="foot" id="foot"></div>
 </main>
-
-<footer><div class="wrap">
-  <span>站点目录 · 所有站点的统一入口</span>
-  <span>检测结果取决于你打开这个页面时的网络</span>
-</div></footer>
 
 <script>
 const base = location.pathname.replace(/[^/]*$/, '');
 const grid = document.getElementById('grid');
 const sumEl = document.getElementById('sum');
 const footEl = document.getElementById('foot');
-let timer = null;
 let running = false;
+let cards = [];
+let lastKey = '';
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function hostOf(u){try{return new URL(u).host}catch{return u}}
+function originOf(u){try{return new URL(u).origin}catch{return ''}}
+function initial(s){return (String(s||'?').trim()[0]||'?').toUpperCase()}
 
-// 从浏览器这边探测：不做跨域限制的请求，能连上就算通，用耗时当延迟
+function iconHtml(s){
+  const o = originOf(s.url);
+  return o ? '<img src="' + esc(o) + '/favicon.ico" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '';
+}
+
 function probe(url, ms) {
   return new Promise((resolve) => {
     const ctrl = new AbortController();
@@ -85,15 +137,11 @@ function probe(url, ms) {
 }
 
 function setState(card, res) {
-  const dot = card.querySelector('.dot');
-  const st = card.querySelector('.state');
-  dot.className = 'dot ' + (res.ok ? 'ok' : 'bad');
-  st.className = 'state ' + (res.ok ? 'ok' : 'bad');
-  st.textContent = res.ok ? (res.latency + 'ms') : (res.reason === 'timeout' ? '超时' : '打不开');
+  const st = card.querySelector('.st');
+  const tx = card.querySelector('.st .tx');
+  st.className = 'st ' + (res.ok ? 'ok' : 'bad');
+  tx.textContent = res.ok ? (res.latency + 'ms') : (res.reason === 'timeout' ? '超时' : '打不开');
 }
-
-let cards = [];
-let lastKey = '';
 
 async function run() {
   if (running) return;
@@ -107,25 +155,24 @@ async function run() {
     if (key !== lastKey) {
       grid.innerHTML = sites.map((s) => `
         <a class="site" href="${esc(s.url)}" target="_blank" rel="noreferrer">
-          <div class="row1">
-            <span class="dot"></span>
-            <span class="name">${esc(s.name)}</span>
-            <span class="state">检测中…</span>
+          <div class="ico"><span>${esc(initial(s.name))}</span>${iconHtml(s)}</div>
+          <div class="body">
+            <div class="line1">
+              <span class="name">${esc(s.name)}</span>
+              <span class="st"><span class="d"></span><span class="tx">检测中…</span></span>
+            </div>
+            <div class="host">${esc(hostOf(s.url))}</div>
+            ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
           </div>
-          <div class="host">${esc(hostOf(s.url))}</div>
-          ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
-          <span class="open">打开 ↗</span>
+          <span class="arrow">打开 ↗</span>
         </a>`).join('');
       cards = [...grid.querySelectorAll('.site')];
       lastKey = key;
     } else {
-      // 只重置状态文字，不重建 DOM——每 30 秒整页重排会看着“到处跳”
       cards.forEach((card) => {
-        card.querySelector('.dot').className = 'dot';
-        const st = card.querySelector('.state');
-        st.className = 'state';
-        st.textContent = '检测中…';
-        st.title = '';
+        const st = card.querySelector('.st');
+        st.className = 'st';
+        st.querySelector('.tx').textContent = '检测中…';
       });
     }
 
@@ -133,13 +180,12 @@ async function run() {
     await Promise.all(sites.map(async (s, i) => {
       const card = cards[i];
       if (!card) return;
-      // https 页面不能请求 http，直接标成「需 https」
       const mixed = location.protocol === 'https:' && s.url.startsWith('http://');
       if (mixed) {
-        card.querySelector('.dot').className = 'dot na';
-        const st = card.querySelector('.state');
-        st.textContent = '需 https 才能测';
-        st.title = '这个站是 http，而本页是 https，浏览器不允许 https 页面去请求 http 地址；不是它掉线';
+        const st = card.querySelector('.st');
+        st.className = 'st na';
+        st.querySelector('.tx').textContent = '需 https';
+        st.title = '这个站是 http，而本页是 https，浏览器不允许 https 页面请求 http；不是它掉线';
         return;
       }
       const res = await probe(s.url, 6000);
@@ -148,8 +194,8 @@ async function run() {
     }));
 
     const now = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-    sumEl.innerHTML = `<b>${ok}</b> / ${sites.length} 在线`;
-    footEl.textContent = `上次检测 ${now} · 每 30 秒自动刷新 · 检测用的是你当前这台设备的网络`;
+    sumEl.innerHTML = `<b>${ok}</b> / ${sites.length} 在线 · 上次检测 ${now}`;
+    footEl.textContent = '每 30 秒自动刷新 · 检测结果取决于你当前这台设备的网络';
   } finally {
     running = false;
   }
@@ -161,7 +207,7 @@ document.getElementById('refresh').addEventListener('click', () => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
 
-run().catch((e) => { grid.innerHTML = '<div class="empty">sites.json 没读到</div>'; });
-timer = setInterval(() => { if (!document.hidden) run(); }, 30000);
+run().catch(() => { grid.innerHTML = '<div class="empty">sites.json 没读到</div>'; });
+setInterval(() => { if (!document.hidden) run(); }, 30000);
 </script>
 </body></html>
