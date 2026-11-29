@@ -120,10 +120,25 @@ function hostOf(u){try{return new URL(u).host}catch{return u}}
 function originOf(u){try{return new URL(u).origin}catch{return ''}}
 function initial(s){return (String(s||'?').trim()[0]||'?').toUpperCase()}
 
+const ICON_CANDS = ['/apple-touch-icon.png', '/favicon.png', '/favicon.ico'];
+
 function iconHtml(s){
   const o = originOf(s.url);
-  return o ? '<img src="' + esc(o) + '/favicon.ico" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '';
+  if (!o) return '';
+  const list = ICON_CANDS.map((p) => o + p);
+  return '<img data-i="0" data-src="' + esc(list.join('|')) + '" src="' + esc(list[0]) +
+    '" alt="" loading="lazy" referrerpolicy="no-referrer">';
 }
+
+// 图标按候选依次回退，全挂了就留首字
+document.addEventListener('error', function (e) {
+  const img = e.target;
+  if (!img || img.tagName !== 'IMG' || !img.dataset || !img.dataset.src) return;
+  const list = img.dataset.src.split('|');
+  const i = Number(img.dataset.i || 0) + 1;
+  if (i < list.length) { img.dataset.i = i; img.src = list[i]; }
+  else { img.remove(); }
+}, true);
 
 function probe(url, ms) {
   return new Promise((resolve) => {
