@@ -181,11 +181,15 @@ function probeOnce(url, ms) {
 }
 
 async function probe(url) {
-  // 先打一发热身：把 DNS / TLS / 建连这些一次性开销挡在测量之外
-  var warm = await probeOnce(url, PROBE_TIMEOUT);
-  if (!warm.ok) {
-    var t0 = warm.elapsed || 0;
-    return { ok: false, reason: warm.abort ? 'timeout' : (t0 < 700 ? 'unreachable' : 'error') };
+  // 先打两发热身：把 DNS / TLS / 建连，以及服务端 keep-alive 断开后的重连
+  // 都挡在测量之外，正式样本才稳定
+  for (var w = 0; w < 2; w++) {
+    var warm = await probeOnce(url, PROBE_TIMEOUT);
+    if (!warm.ok) {
+      var tw = warm.elapsed || 0;
+      return { ok: false, reason: warm.abort ? 'timeout' : (tw < 700 ? 'unreachable' : 'error') };
+    }
+    if (w === 0) await new Promise(function (res) { setTimeout(res, PROBE_GAP); });
   }
   var samples = [];
   for (var i = 0; i < PROBE_SAMPLES; i++) {
@@ -227,7 +231,7 @@ function setState(card, res) {
   }
   st.classList.add(res.latency <= 400 ? 'ok' : 'slow');
   tx.textContent = res.latency + 'ms';
-  st.title = '往返 ' + res.latency + 'ms（热身 1 次 + 正式 ' + res.samples.length + ' 次：' + res.samples.join(' / ') + 'ms）' +
+  st.title = '往返 ' + res.latency + 'ms（热身 2 次 + 正式 ' + res.samples.length + ' 次：' + res.samples.join(' / ') + 'ms）' +
     (res.jitter >= 20 ? ' · 抖动 ±' + res.jitter + 'ms' : '') +
     ' · 只代表你这台设备当前的网络';
 }
@@ -325,7 +329,7 @@ async function run() {
     sumEl.innerHTML = `<b>${ok}</b> / ${sites.length} 在线` +
       (counted ? ` · 平均 <b>${Math.round(sum / counted)}ms</b>` : '') +
       ` · 上次检测 ${now}`;
-    footEl.textContent = '每 30 秒自动刷新 · 每个站探 3 次取最快 · 结果取决于当前这台设备的网络';
+    footEl.textContent = '每 30 秒自动刷新 · 每个站先热身 2 次、再测 3 次取最快 · 结果取决于当前这台设备的网络';
   } finally {
     running = false;
   }
