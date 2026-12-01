@@ -1,0 +1,38 @@
+<!doctype html>
+<html class="boot" lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Cache-Control" content="no-store">
+<title></title>
+<style>
+/* 中转期间整页不画东西：只留一个底色，短码命中时你什么都看不见 */
+html{background:#f7f8fa}
+@media (prefers-color-scheme:dark){html{background:#0b0e14}}
+html.boot body{display:none!important}
+</style>
+<script>
+(function () {
+  // GitHub Pages 只做中转：短码一律交给线上短链站。
+  // 目标网址不再写进公开的 links.json，所以这里不再读短码表。
+  var seg = '';
+  try { seg = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || ''); } catch (e) { seg = ''; }
+  var code = seg.replace(/\.html?$/i, '');
+  var RESERVED = /^(index|links|stats|about|account|new|sites|imagehost|404|assets|favicon|apple-touch-icon)$/i;
+  if (/^[A-Za-z0-9_-]{1,32}$/.test(code) && !RESERVED.test(code)) {
+    location.replace('https://l.huajijiang.app/' + encodeURIComponent(code));
+    return;
+  }
+  document.documentElement.className = '';
+  document.title = '这个页面不在 · 鲸语短链';
+})();
+</script>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg"></head>
+<body>
+<main style="font:15px/1.7 system-ui,'Microsoft YaHei',sans-serif;padding:18vh 24px;text-align:center;color:#5b6b7c">
+  <p style="font-size:20px;color:#2c3e50;margin:0 0 10px">这个页面不在。</p>
+  <p style="margin:0 0 22px">可能是短码少了一个字，也可能是它被主人收进了抽屉。</p>
+  <p style="margin:0"><a href="./" style="color:#2f9dff;text-decoration:none">回首页</a></p>
+</main>
+</body></html>

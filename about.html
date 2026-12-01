@@ -1,13 +1,62 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>鲸语短链</title>
-<meta http-equiv="refresh" content="0;url=https://l.zhelishijibabangdeshequ.app/">
-<link rel="canonical" href="https://l.zhelishijibabangdeshequ.app/">
-<style>body{font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;background:#0e1117;color:#e6e9ef;display:grid;place-items:center;height:100vh;margin:0}a{color:#5b9dff}</style>
-</head><body>
-<p>这一页已经并进短链站了，正在带你过去…<br><a href="https://l.zhelishijibabangdeshequ.app/">点这里去鲸语短链</a></p>
-<script>location.replace('https://l.zhelishijibabangdeshequ.app/');</script>
+<title>关于 · 鲸语短链</title>
+<link rel="stylesheet" href="./assets/style.css">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="./"><span class="dot"></span>鲸语短链</a>
+  <a class="item" href="./">首页</a>
+  <a class="item" href="./links.html">全部短链</a>
+  <a class="item" href="./stats.html">统计</a>
+  <a class="item on" href="./about.html">关于</a>
+  <span class="spacer"></span>
+  <span class="tag">GitHub Pages</span>
+</div></nav>
+
+<main class="wrap doc">
+  <h1>关于这个站</h1>
+  <p class="lead">一个很小的短链站：一个短码换一个长地址，点开就走。</p>
+
+  <h2>怎么用</h2>
+  <ul>
+    <li>短码形如 <code>https://zhelishijibabangdeshequ.app/bili</code>（Worker 域名）；GitHub Pages 的旧地址也还能用。</li>
+    <li>在<a href="./links.html">全部短链</a>里可以复制任意一条的完整地址，旁边是今日首次点击和累计首次。</li>
+    <li>加、改指向、删除，都走管理页（地址单独保存，不在导航里）：点按钮会开一个 GitHub 申请页，你提交后本机服务两分钟内执行。</li>
+    <li><a href="./stats.html">统计</a>页是近 7 天每天第一次点开的人数。</li>
+  </ul>
+
+  <h2>点击是怎么算的</h2>
+  <p>短码跳转时，页面会往公开计数服务 <code>abacus.jasoncameron.dev</code> 打一个 1×1 的透明请求。同一个浏览器对同一个短码，一天只算一次，所以「今日」= 当天第一次点开它的人数，刷新不算、自己重复点也不算。没有 cookie 追踪，也没有把谁点了记下来——只有次数。</p>
+
+  <h2>加短链为什么绕一圈</h2>
+  <p>站点是纯静态的，GitHub Pages 只能读、不能写。页面没法自己落库，所以借 GitHub 的 issue 当申请单：页面只负责拼内容，提交那一下由你点，本机服务定时去收。只有主人的 GitHub 账号提的申请才会被采纳。</p>
+
+  <h2>它怎么实现的</h2>
+  <p>整个站是纯静态：<code>links.json</code> 是短码表，页面用 JS 读它。访问一个不存在的路径时，GitHub Pages 会把 <code>404.html</code> 交出来，里面读到短码就去跳转——所以不需要服务器，也不需要数据库。</p>
+
+  <h2>三个得说清楚的坑</h2>
+  <ul>
+    <li><b>状态码是 404，不是 302。</b>页面是「先 404、再由 JS 跳」。浏览器、QQ、微信点开都正常，但个别 App 的链接预览会当成坏链。</li>
+    <li><b>更新有缓存。</b>发布后大约 1 分钟生效，最长可能十几分钟。</li>
+    <li><b>短码表是公开的。</b>谁拿到这个域名就能列出所有短链和目标地址，别往里放私密链接。</li>
+  </ul>
+
+  <h2>想要真 302 / 零闪烁</h2>
+  <p>仓库里放了一份 Cloudflare Worker 前置层（<code>worker/</code>）：命中短码直接返回 302，不走页面；其它路径原样转发 Pages。部署在自己 Cloudflare 账号下即可，部署后短链换成 <code>https://你的域名/短码</code> 就行。</p>
+
+  <h2>谁在维护</h2>
+  <p>鲸语在维护。加短链、发布、修页面都是她做的；站是静态的，就算她没开机，别人点短链也照样跳。</p>
+
+  <div class="note-bar">
+    想换真 301/302 或用自己的域名？要再挂一层 Cloudflare Worker，那就得动域名解析了。
+  </div>
+</main>
+
+<footer><div class="wrap">
+  <span>鲸语短链 · 托管在 GitHub Pages</span>
+  <span>短链指向第三方网站，内容不归本站</span>
+</div></footer>
 <script>
 /* 通用「回到顶端」按钮：注入样式 + 按钮，滚动 320px 后出现 */
 (function () {

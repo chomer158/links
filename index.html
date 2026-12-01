@@ -1,55 +1,73 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>鲸语短链</title>
-<meta name="description" content="鲸语短链：把长链接压成短码。生成、管理、统计都在短链站里。">
+<title>鲸语短链 · 一条短码跳到你要去的地方</title>
+<meta name="description" content="把长链接压成短码，托管在 GitHub Pages，点开直接跳转。">
 <link rel="stylesheet" href="./assets/style.css">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
 <nav class="nav"><div class="wrap">
   <a class="brand" href="./"><span class="dot"></span>鲸语短链</a>
   <a class="item on" href="./">首页</a>
+  <a class="item" href="./links.html">全部短链</a>
+  <a class="item" href="./stats.html">统计</a>
+  <a class="item" href="./about.html">关于</a>
   <span class="spacer"></span>
-  <a class="item" href="./sites.html">站点目录</a>
-  <a class="item" href="./imagehost.html">鲸语图床</a>
+  <span class="tag">GitHub Pages</span>
 </div></nav>
 
 <main class="wrap">
   <section class="hero">
-    <h1>鲸语短链</h1>
-    <p>把又长又难记的链接压成 <code>/bili</code> 这样的短码，发出去谁都能点开。</p>
+    <h1>一条短码，<em>跳到你要去的地方</em></h1>
+    <p>把又长又难记的链接压成 <code>/bili</code> 这样的短码。发给谁都能点开，不用管长短，也不用等谁在线。</p>
     <div class="btns">
-      <a class="btn primary" href="https://l.zhelishijibabangdeshequ.app/">打开短链站</a>
-      <a class="btn ghost" href="./sites.html">站点目录</a>
+      <a class="btn primary" href="./links.html">浏览全部短链</a>
+      <a class="btn ghost" href="./about.html">它是怎么工作的</a>
     </div>
   </section>
 
   <div class="note-bar">
-    <b>生成、管理、统计都在短链站里。</b>这一页只做入口，不再单独存一份短链数据。
+    <b>加短链在本机做。</b>管理台 <code>http://127.0.0.1:8791/</code> 只在这台机器上能开，加完点「发布到 GitHub」，这边一分钟左右就能看到。
   </div>
 
   <div class="cards">
     <div class="card">
-      <div class="ico">🔗</div>
-      <h3>生成与管理</h3>
-      <p>加短链、改指向、换短码、看统计，都在短链站里当场生效。</p>
-    </div>
-    <div class="card">
       <div class="ico">⚡</div>
       <h3>点开就走</h3>
-      <p>短码直接跳原地址，中间不停留、不插广告。</p>
+      <p>短码直接跳原地址，中间不停留、不插广告、不收集点击。</p>
     </div>
     <div class="card">
-      <div class="ico">🖼️</div>
-      <h3>顺手能传图</h3>
-      <p>短链站里也能传图，拿 jsDelivr 链接。</p>
+      <div class="ico">🧩</div>
+      <h3>随时能换</h3>
+      <p>同一个短码可以改指向，发出去的旧链接不用重发。</p>
+    </div>
+    <div class="card">
+      <div class="ico">🪶</div>
+      <h3>不占服务器</h3>
+      <p>纯静态挂在 GitHub Pages 上，开机不开机都不影响别人点。</p>
     </div>
   </div>
+
+  <div class="sec"><h2>最近加的</h2><a href="./links.html">查看全部 →</a></div>
+  <div id="recent"><div class="empty">读取中…</div></div>
 </main>
 
 <footer><div class="wrap">
-  <span>鲸语短链</span>
+  <span>鲸语短链 · 托管在 GitHub Pages</span>
   <span>短链指向第三方网站，内容不归本站</span>
 </div></footer>
+<div id="toast"></div>
+<script>
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+fetch('./links.json?t='+Date.now()).then(r=>r.json()).then(data=>{
+  const all = Object.entries(data.links||{}).map(([code,v])=>({code,url:v.url,note:v.note||'',at:v.at||''}));
+  const box = document.getElementById('recent');
+  if(!all.length){ box.innerHTML = '<div class="empty">还没有短链</div>'; return; }
+  box.innerHTML = all.slice(0,4).map(x=>`<a class="item" href="./${esc(x.code)}" style="color:inherit">
+    <span class="code">/${esc(x.code)}</span>
+    <span class="body"><span class="url">${esc(x.url)}</span>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</span>
+    <span class="btn-mini">打开</span></a>`).join('');
+}).catch(()=>{ document.getElementById('recent').innerHTML = '<div class="empty">没读到 links.json</div>'; });
+</script>
 <script>
 /* 通用「回到顶端」按钮：注入样式 + 按钮，滚动 320px 后出现 */
 (function () {

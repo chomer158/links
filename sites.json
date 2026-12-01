@@ -1,11 +1,10 @@
 {
-  "updatedAt": "2026-12-01T04:50:00Z",
+  "updatedAt": "2026-11-29T06:25:00Z",
   "sites": [
     { "name": "幻想乐园 · 前台", "url": "https://f.huajijiang.app/liminghao", "note": "展示页 · 给别人看", "icon": "🌙" },
     { "name": "幻想乐园 · 后台", "url": "https://f.huajijiang.app/admin", "note": "维护入口 · 要登录", "icon": "🛠" },
     { "name": "鲸语短链", "url": "https://l.huajijiang.app", "note": "短链管理 · 真 302 跳转", "icon": "🔗" },
     { "name": "鲸语图床", "url": "https://sites.zhelishijibabangdeshequ.app/imagehost.html", "note": "已上传的图 · 点图复制链接", "icon": "🖼" },
-    { "name": "鲸语搜图", "url": "https://av.huajijiang.app/", "note": "搜番号 · 搜动画 · 通用图搜", "icon": "🔍" },
     { "name": "羁绊社区", "url": "https://huajijiang.app", "note": "主站", "icon": "🏠" }
   ]
 }

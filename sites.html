@@ -62,9 +62,6 @@ a{color:inherit;text-decoration:none}
 .st .d{width:6px;height:6px;border-radius:50%;background:var(--dim2)}
 .st.ok{color:var(--ok);border-color:rgba(61,220,151,.25);background:rgba(61,220,151,.07)}
 .st.ok .d{background:var(--ok);box-shadow:0 0 8px rgba(61,220,151,.7)}
-.st.slow{color:var(--warn);border-color:rgba(247,185,85,.25);background:rgba(247,185,85,.07)}
-.st.slow .d{background:var(--warn);box-shadow:0 0 8px rgba(247,185,85,.55)}
-.st.refreshing{opacity:.55}
 .st.bad{color:var(--bad);border-color:rgba(255,107,107,.25);background:rgba(255,107,107,.07)}
 .st.bad .d{background:var(--bad)}
 .st.na{color:var(--warn);border-color:rgba(247,185,85,.25);background:rgba(247,185,85,.07)}
@@ -86,7 +83,15 @@ a{color:inherit;text-decoration:none}
 </head>
 <body>
 <header><div class="wrap in">
-  <a class="brand" href="./sites.html"><span class="mark">站</span>站点目录</a>
+  <a class="brand" href="./"><span class="mark">鲸</span>鲸语短链</a>
+  <nav class="nav">
+    <a href="./">首页</a>
+    <a href="./sites.html" class="on">站点目录</a>
+    <a href="./links.html">全部短链</a>
+    <a href="./stats.html">统计</a>
+    <a href="./account.html">个人中心</a>
+    <a href="./about.html">关于</a>
+  </nav>
   <span class="spacer"></span>
   <span class="chip">实时检测</span>
 </div></header>
@@ -140,115 +145,22 @@ document.addEventListener('error', function (e) {
   else { img.remove(); }
 }, true);
 
-// ── 延迟检测 ────────────────────────────────────────────────
-// 浏览器只能发 no-cors 探测请求，拿不到服务器的处理耗时；所以这里测的是
-// 「本机发出请求 → 收到响应」的往返时间，接近 ping，含建连开销。
-// 做法照常见测速实现：同一个目标探 3 次、取最快一次，差值当抖动；单次 6 秒超时。
-var PROBE_SAMPLES = 3;
-var PROBE_TIMEOUT = 6000;
-var PROBE_GAP = 120;
-
-function probeOnce(url, ms) {
-  return new Promise(function (resolve) {
-    var ctrl = new AbortController();
-    var t0 = performance.now();
-    var done = false;
-    var timer = setTimeout(function () {
-      if (done) return;
-      done = true;
-      try { ctrl.abort(); } catch (_) {}
-      resolve({ ok: false, elapsed: performance.now() - t0, abort: true });
-    }, ms);
-    fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + '_r=' + Date.now(), {
-      method: 'HEAD',
-      mode: 'no-cors',
-      cache: 'no-store',
-      credentials: 'omit',
-      redirect: 'follow',
-      signal: ctrl.signal
-    }).then(function () {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      resolve({ ok: true, elapsed: performance.now() - t0 });
-    }).catch(function (e) {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      resolve({ ok: false, elapsed: performance.now() - t0, abort: e && e.name === 'AbortError' });
-    });
+function probe(url, ms) {
+  return new Promise((resolve) => {
+    const ctrl = new AbortController();
+    const t0 = performance.now();
+    const timer = setTimeout(() => { ctrl.abort(); resolve({ ok: false, reason: 'timeout' }); }, ms);
+    fetch(url, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal })
+      .then(() => { clearTimeout(timer); resolve({ ok: true, latency: Math.round(performance.now() - t0) }); })
+      .catch((e) => { clearTimeout(timer); resolve({ ok: false, reason: e && e.name === 'AbortError' ? 'timeout' : 'error' }); });
   });
 }
 
-async function probe(url) {
-  // 先打两发热身：把 DNS / TLS / 建连，以及服务端 keep-alive 断开后的重连
-  // 都挡在测量之外，正式样本才稳定
-  for (var w = 0; w < 2; w++) {
-    var warm = await probeOnce(url, PROBE_TIMEOUT);
-    if (!warm.ok) {
-      var tw = warm.elapsed || 0;
-      return { ok: false, reason: warm.abort ? 'timeout' : (tw < 700 ? 'unreachable' : 'error') };
-    }
-    if (w === 0) await new Promise(function (res) { setTimeout(res, PROBE_GAP); });
-  }
-  var samples = [];
-  for (var i = 0; i < PROBE_SAMPLES; i++) {
-    if (i > 0) await new Promise(function (res) { setTimeout(res, PROBE_GAP); });
-    var r = await probeOnce(url, PROBE_TIMEOUT);
-    if (!r.ok) {
-      if (!samples.length) {
-        var t = r.elapsed || 0;
-        return { ok: false, reason: r.abort ? 'timeout' : (t < 700 ? 'unreachable' : 'error') };
-      }
-      break;
-    }
-    samples.push(Math.round(r.elapsed));
-  }
-  return {
-    ok: true,
-    latency: Math.min.apply(null, samples),
-    jitter: Math.max.apply(null, samples) - Math.min.apply(null, samples),
-    samples: samples
-  };
-}
-
-var REASON_TEXT = { timeout: '等太久', unreachable: '连不上', error: '没测出' };
-var REASON_TIP = {
-  timeout: '等了 6 秒都没动静，可能被墙、丢包，或者网站太慢',
-  unreachable: '一下就被拒了，可能网站没了，或者被你的网络拦了',
-  error: '没测出来，浏览器也没说原因'
-};
-
 function setState(card, res) {
-  var st = card.querySelector('.st');
-  var tx = card.querySelector('.st .tx');
-  st.className = 'st';
-  if (!res.ok) {
-    st.classList.add('bad');
-    tx.textContent = REASON_TEXT[res.reason] || '打不开';
-    st.title = REASON_TIP[res.reason] || '';
-    return;
-  }
-  st.classList.add(res.latency <= 400 ? 'ok' : 'slow');
-  tx.textContent = res.latency + 'ms';
-  st.title = '连上以后 ' + res.latency + 'ms（试了 ' + res.samples.length + ' 次：' + res.samples.join(' / ') + 'ms）' +
-    (res.jitter >= 20 ? '，忽快忽慢 ±' + res.jitter + 'ms' : '') +
-    '。看到的是你这台设备当前的网络';
-}
-
-// 同时最多跑 2 个站，避免互相抢带宽把延迟测高
-async function pool(items, limit, fn) {
-  var i = 0;
-  var workers = [];
-  for (var k = 0; k < Math.min(limit, items.length); k++) {
-    workers.push((async function () {
-      while (i < items.length) {
-        var idx = i++;
-        await fn(items[idx]);
-      }
-    })());
-  }
-  await Promise.all(workers);
+  const st = card.querySelector('.st');
+  const tx = card.querySelector('.st .tx');
+  st.className = 'st ' + (res.ok ? 'ok' : 'bad');
+  tx.textContent = res.ok ? (res.latency + 'ms') : (res.reason === 'timeout' ? '超时' : '打不开');
 }
 
 async function run() {
@@ -260,9 +172,7 @@ async function run() {
     if (!sites.length) { grid.innerHTML = '<div class="empty">还没有配置站点</div>'; return; }
 
     const key = sites.map((s) => s.name + '|' + s.url).join(';');
-    let rebuilt = false;
     if (key !== lastKey) {
-      rebuilt = true;
       grid.innerHTML = sites.map((s) => `
         <a class="site" href="${esc(s.url)}" target="_blank" rel="noreferrer">
           <div class="ico"><span class="fb">${esc(initial(s.name))}</span>${iconHtml(s)}</div>
@@ -286,50 +196,34 @@ async function run() {
         }
       });
       lastKey = key;
-    } else if (!rebuilt) {
-      // 刷新时保留旧数值，只做淡出，不闪「检测中」
+    } else {
       cards.forEach((card) => {
         const st = card.querySelector('.st');
-        if (st.querySelector('.tx').textContent !== '检测中…') st.classList.add('refreshing');
+        st.className = 'st';
+        st.querySelector('.tx').textContent = '检测中…';
       });
-    }
-
-    if (!navigator.onLine) {
-      cards.forEach((card) => {
-        const st = card.querySelector('.st');
-        st.className = 'st bad';
-        st.querySelector('.tx').textContent = '你断网了';
-        st.title = '这台设备本身没联网，跟站点无关';
-      });
-      sumEl.innerHTML = '你现在没联网 · 先看看手机或电脑的网络';
-      footEl.textContent = '';
-      return;
     }
 
     let ok = 0;
-    let sum = 0;
-    let counted = 0;
-    await pool(sites.map((s, i) => ({ s, i })), 2, async ({ s, i }) => {
+    await Promise.all(sites.map(async (s, i) => {
       const card = cards[i];
       if (!card) return;
       const mixed = location.protocol === 'https:' && s.url.startsWith('http://');
       if (mixed) {
         const st = card.querySelector('.st');
         st.className = 'st na';
-        st.querySelector('.tx').textContent = '测不了';
-        st.title = '这个站是 http，这页是 https，浏览器不让测，不是它掉线';
+        st.querySelector('.tx').textContent = '需 https';
+        st.title = '这个站是 http，而本页是 https，浏览器不允许 https 页面请求 http；不是它掉线';
         return;
       }
-      const res = await probe(s.url);
-      if (res.ok) { ok++; sum += res.latency; counted++; }
+      const res = await probe(s.url, 8000);
+      if (res.ok) ok++;
       setState(card, res);
-    });
+    }));
 
     const now = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-    sumEl.innerHTML = `<b>${ok}</b> / ${sites.length} 在线` +
-      (counted ? ` · 平均 <b>${Math.round(sum / counted)}ms</b>` : '') +
-      ` · 上次检测 ${now}`;
-    footEl.textContent = '每 30 秒自动刷新 · 每个网站试几次、取最快的一次 · 看到的是你这台设备当前的网络';
+    sumEl.innerHTML = `<b>${ok}</b> / ${sites.length} 在线 · 上次检测 ${now}`;
+    footEl.textContent = '每 30 秒自动刷新 · 检测结果取决于你当前这台设备的网络';
   } finally {
     running = false;
   }
@@ -340,15 +234,6 @@ document.getElementById('refresh').addEventListener('click', () => {
   run();
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
-window.addEventListener('online', () => run());
-window.addEventListener('offline', () => {
-  cards.forEach((card) => {
-    const st = card.querySelector('.st');
-    st.className = 'st bad';
-    st.querySelector('.tx').textContent = '本机离线';
-  });
-  sumEl.textContent = '本机离线';
-});
 
 run().catch(() => { grid.innerHTML = '<div class="empty">sites.json 没读到</div>'; });
 setInterval(() => { if (!document.hidden) run(); }, 30000);

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>管理短链 · 鲸语短链</title>
+<link rel="stylesheet" href="./assets/style.css">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="./"><span class="dot"></span>鲸语短链</a>
+  <a class="item" href="./">首页</a>
+  <a class="item" href="./links.html">全部短链</a>
+  <a class="item" href="./stats.html">统计</a>
+  <a class="item on" href="./new.html">管理</a>
+  <a class="item" href="./about.html">关于</a>
+  <span class="spacer"></span>
+  <span class="tag">GitHub Pages</span>
+</div></nav>
+
+<main class="wrap doc">
+  <h1>管理短链</h1>
+  <p class="lead">加、改、删都在这里填。点按钮会开一个 GitHub 申请页，你提交后本机服务会拉下来执行，最多两分钟。</p>
+
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-mode="add">添加</button>
+    <button class="tab" data-mode="update">改指向</button>
+    <button class="tab" data-mode="delete">删除</button>
+  </div>
+
+  <div class="form">
+    <label id="wrap-code">短码 <span class="req" id="code-req">可空，自动生成</span>
+      <input id="code" placeholder="比如 bili" autocomplete="off" list="codes">
+      <datalist id="codes"></datalist>
+    </label>
+    <label id="wrap-url">目标网址 <span class="req" id="url-req">必填</span>
+      <input id="url" placeholder="https://example.com/very/long/path" autocomplete="off">
+    </label>
+    <label id="wrap-note">备注 <span class="opt">可空</span>
+      <input id="note" placeholder="以后自己看得懂就行" autocomplete="off">
+    </label>
+    <div class="preview" id="preview">短链会生成在这里</div>
+    <div class="btns">
+      <button class="btn primary" id="go">去 GitHub 提交</button>
+      <button class="btn ghost" id="copy-json">复制 JSON</button>
+    </div>
+    <p class="hint" id="hint">需要登录 GitHub（chomer158 的号）。提交完不用等页面刷新，回到「全部短链」看就行。</p>
+  </div>
+
+  <h2>三种操作</h2>
+  <ul>
+    <li><b>添加</b>：短码留空就自动生成；短码撞了会回帖告诉你。</li>
+    <li><b>改指向</b>：填要改的短码 + 新网址，备注留空就不动。</li>
+    <li><b>删除</b>：只填短码。删了以后旧链接会跳到「没有这个短码」那个页。</li>
+  </ul>
+
+  <div class="note-bar">
+    页面是静态的，不能直接写文件，所以借 GitHub 的 issue 当申请单。只有 <b>chomer158</b> 自己开的 issue 会被执行，别人开的直接忽略。
+  </div>
+</main>
+
+<footer><div class="wrap">
+  <span>鲸语短链 · 托管在 GitHub Pages</span>
+  <span>短链指向第三方网站，内容不归本站</span>
+</div></footer>
+<div id="toast"></div>
+<style>
+.form{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:8px 0 26px}
+.form label{display:block;font-size:13px;color:var(--dim);margin-bottom:14px}
+.form input{display:block;width:100%;margin-top:6px;background:#0d131d;border:1px solid var(--line);border-radius:10px;color:var(--fg);padding:10px 13px;font:inherit}
+.form input:focus{outline:none;border-color:var(--accent)}
+.req{color:var(--accent);font-size:12px;margin-left:4px}
+.opt{color:#5f6a7f;font-size:12px;margin-left:4px}
+.preview{background:#0d131d;border:1px dashed var(--line);border-radius:10px;padding:11px 13px;color:var(--dim);font-family:Consolas,ui-monospace,monospace;font-size:13px;margin-bottom:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview.ok{color:var(--accent2);border-color:#2b4a44}
+.preview.bad{color:#ff8a8a;border-color:#4a2b2b}
+.hint{color:var(--dim);font-size:12.5px;margin:12px 0 0}
+.tabs{display:flex;gap:8px;margin:6px 0 14px}
+.tab{background:#151b26;border:1px solid var(--line);color:var(--dim);border-radius:10px;padding:8px 18px;font:inherit;cursor:pointer}
+.tab.on{background:#1e2a3f;border-color:var(--accent);color:var(--fg)}
+</style>
+<script>
+const base = location.pathname.replace(/[^/]*$/, '');
+const el = (id) => document.getElementById(id);
+let REPO = 'chomer158/links';
+let PUBLIC_BASE = '';
+let MODE = 'add';
+
+fetch(base + 'links.json?t=' + Date.now()).then(r => r.json()).then(d => {
+  if (d.repo) REPO = d.repo;
+  if (d.base) PUBLIC_BASE = String(d.base).replace(/\/+$/, '');
+  fillCodes(d.links || {});
+  refresh();
+}).catch(() => {});
+
+function fillCodes(links) {
+  const box = document.getElementById('codes');
+  if (!box) return;
+  box.innerHTML = Object.keys(links).map(c => '<option value="' + c + '">').join('');
+}
+
+function setMode(m) {
+  MODE = m;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  el('wrap-url').style.display = m === 'delete' ? 'none' : '';
+  el('wrap-note').style.display = m === 'delete' ? 'none' : '';
+  el('code-req').textContent = m === 'add' ? '可空，自动生成' : '必填';
+  el('url-req').textContent = m === 'update' ? '必填（新地址）' : '必填';
+  el('go').textContent = m === 'delete' ? '去 GitHub 申请删除' : (m === 'update' ? '去 GitHub 申请修改' : '去 GitHub 提交');
+  refresh();
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+function payload() {
+  const code = el('code').value.trim();
+  const url = el('url').value.trim();
+  const note = el('note').value.trim();
+  const o = { action: MODE };
+  if (code) o.code = code;
+  if (MODE !== 'delete' && url) o.url = url;
+  if (MODE !== 'delete' && note) o.note = note;
+  return o;
+}
+
+function refresh() {
+  const box = el('preview');
+  const code = el('code').value.trim();
+  let msg = '', ok = false;
+  if (MODE === 'delete') {
+    msg = code ? '删掉 /' + code + '（会先检查它还在不在）' : '填要删的短码';
+    ok = !!code;
+  } else {
+    const url = el('url').value.trim();
+    try {
+      const u = new URL(url);
+      if (!/^https?:$/.test(u.protocol)) throw new Error('p');
+      const fallback = 'https://' + REPO.split('/')[0] + '.github.io/' + REPO.split('/')[1];
+      msg = (PUBLIC_BASE || fallback) + '/' + (code || '(自动)');
+      ok = true;
+    } catch {
+      msg = '先填一个 http/https 开头的网址';
+    }
+  }
+  box.textContent = msg;
+  box.classList.toggle('ok', ok);
+  box.classList.toggle('bad', !ok);
+}
+['code', 'url', 'note'].forEach(id => el(id).addEventListener('input', refresh));
+
+el('go').addEventListener('click', () => {
+  const p = payload();
+  if (!p.code && p.action !== 'add') { alert('先填短码'); return; }
+  if (p.action !== 'delete') {
+    try { new URL(p.url || ''); } catch { alert('网址不合法，检查一下'); return; }
+  }
+  if (p.action === 'delete' && !confirm('确定申请删除 /' + p.code + ' ？')) return;
+  const body = '请执行下面这条短链操作：\n\n```json\n' + JSON.stringify(p, null, 2) + '\n```\n\n<!-- 提交后本机服务会自动处理 -->';
+  const title = '[link] ' + (p.code || 'add');
+  window.open('https://github.com/' + REPO + '/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body), '_blank', 'noopener');
+});
+el('copy-json').addEventListener('click', async () => {
+  const txt = JSON.stringify(payload(), null, 2);
+  try { await navigator.clipboard.writeText(txt); el('hint').textContent = '复制好了，粘到 issue 里就行。'; }
+  catch { prompt('手动复制：', txt); }
+});
+
+setMode('add');
+</script>
+</body></html>
