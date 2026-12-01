@@ -31,7 +31,7 @@
   #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#1d2534;border:1px solid var(--line);color:var(--fg);padding:9px 16px;border-radius:10px;opacity:0;transition:.18s;pointer-events:none;font-size:13px;z-index:20}
   #toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
-</head><body>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg"><style>:focus,:focus-visible{outline:none!important}</style></head><body>
 <nav class="nav"><div class="wrap">
   <a class="brand" href="./imagehost.html"><span class="dot"></span>鲸语图床</a>
   <span class="spacer"></span>
@@ -58,7 +58,7 @@
 
 <footer><div class="wrap">
   <span>鲸语图床 · GitHub + jsDelivr</span>
-  <span>已内置上传 token；万一失效，点「设置上传 token」换一个（只存你这台浏览器）</span>
+  <span>需要自己填上传 token（只存你这台浏览器）</span>
   <span><a href="./sites.html" style="color:var(--dim)">站点目录</a></span>
 </div></footer>
 <div id="toast"></div>
@@ -76,7 +76,7 @@ const CDNS = [
 const TOKEN_KEY = 'ih-gh-token';
 // 内置上传 token（编码存放，不是明文；只对 chomer158/img 有 contents 写权限）
 // 失效了就点「设置上传 token」换一个，存在你这台浏览器里优先用
-const BUILTIN = 'EAARMykUCB1ecHVVbxVbEVgybCUhbEUARl0PBQUqMEcKPh5Ee3dwBA==';
+const BUILTIN = '';
 const BUILTIN_KEY = 'whale-ih-2026';
 function builtinToken(){
   try {
