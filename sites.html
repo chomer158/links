@@ -110,6 +110,8 @@ a{color:inherit;text-decoration:none}
 
 <script>
 const base = location.pathname.replace(/[^/]*$/, '');
+// 2026-12-03：站点列表改从服务器读，改完即时生效，不用再推 GitHub
+const SITES_API = 'https://l.huajijiang.app/api/sites';
 const grid = document.getElementById('grid');
 const sumEl = document.getElementById('sum');
 const footEl = document.getElementById('foot');
@@ -167,7 +169,13 @@ async function run() {
   if (running) return;
   running = true;
   try {
-    const data = await (await fetch(base + 'sites.json?t=' + Date.now())).json();
+    let data;
+    try {
+      data = await (await fetch(SITES_API + '?t=' + Date.now(), { cache: 'no-store' })).json();
+    } catch (e) {
+      // 接口没通就退回本地那份静态清单
+      data = await (await fetch(base + 'sites.json?t=' + Date.now())).json();
+    }
     const sites = data.sites || [];
     if (!sites.length) { grid.innerHTML = '<div class="empty">还没有配置站点</div>'; return; }
 
