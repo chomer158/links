@@ -10,6 +10,8 @@
   .top .sub{color:var(--dim);font-size:13.5px;margin:0}
   .top .sub code{font-size:.92em}
   .upbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:13px;color:var(--dim)}
+  .upbar.dragging{border-color:var(--accent);background:rgba(124,140,255,.14);box-shadow:0 0 0 3px rgba(124,140,255,.12)}
+  .upbar.dragging #upmsg{color:var(--fg)}
   .upbar .upl strong{color:var(--fg);margin-right:6px}
   .upbar .upl{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .upacts{display:flex;gap:8px;flex-wrap:wrap}
@@ -181,16 +183,16 @@ function finishUpload(r){
 load();
 }
 
-upFile.addEventListener('change', async () => {
-  const f = upFile.files && upFile.files[0];
+async function doUploadFile(f){
   if (!f) return;
-  if (f.size > 25 * 1024 * 1024) { toast('图太大（上限 25MB）'); upFile.value = ''; return; }
+  if (!/^image\//i.test(f.type || '')) { toast('只能传图片（png / jpg / webp / gif）'); return; }
+  if (f.size > 25 * 1024 * 1024) { toast('图太大（上限 25MB）'); return; }
   upMsg.textContent = '上传中…（' + kb(f.size) + '）';
 
   let tok = getToken() || builtinToken();
   if (!tok) {
     tok = askToken();
-    if (!tok) { upMsg.textContent = '没有可用的 token。'; upFile.value = ''; return; }
+    if (!tok) { upMsg.textContent = '没有可用的 token。'; return; }
   }
   try {
     const r = await uploadOne(f, tok);
@@ -204,8 +206,52 @@ upFile.addEventListener('change', async () => {
     } else {
       upMsg.textContent = '上传失败：' + msg;
     }
-  } finally { upFile.value = ''; }
+  }
+}
+
+upFile.addEventListener('change', function(){
+  var f = upFile.files && upFile.files[0];
+  upFile.value = '';
+  if (f) doUploadFile(f);
 });
+
+/* 拖拽上传：图拖进页面任意位置就行，不用先点「上传图片」 */
+(function setupDrop(){
+  var upbar = document.querySelector('.upbar');
+  var depth = 0;
+  function hasFiles(e){
+    var dt = e.dataTransfer;
+    if (!dt) return false;
+    if (dt.types && Array.prototype.indexOf.call(dt.types, 'Files') >= 0) return true;
+    return !!(dt.items && Array.prototype.some.call(dt.items, function(it){ return it.kind === 'file'; }));
+  }
+  function clearDrag(){ depth = 0; if (upbar) upbar.classList.remove('dragging'); }
+  document.addEventListener('dragenter', function(e){
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    depth++;
+    if (upbar) upbar.classList.add('dragging');
+  });
+  document.addEventListener('dragover', function(e){
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+  });
+  document.addEventListener('dragleave', function(e){
+    if (!hasFiles(e)) return;
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) clearDrag();
+  });
+  document.addEventListener('drop', function(e){
+    if (!e.dataTransfer) return;
+    var files = e.dataTransfer.files;
+    if (!files || !files.length) return;
+    e.preventDefault();
+    clearDrag();
+    doUploadFile(files[0]);
+  });
+  document.addEventListener('dragend', clearDrag);
+  window.addEventListener('blur', clearDrag);
+})();
 
 async function load(){
   try {
