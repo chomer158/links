@@ -53,6 +53,8 @@
     </div>
   </div>
 
+  <p id="tokenstate" style="margin:-4px 0 14px;font-size:12.5px;color:var(--dim)"></p>
+
   <div class="grid" id="grid"><div class="empty">读取中…</div></div>
 </main>
 
@@ -107,6 +109,13 @@ function copy(t){
 }
 
 function getToken(){ try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } }
+function paintToken(){
+  var t = getToken();
+  var st = document.getElementById('tokenstate');
+  if (st) st.textContent = t ? ('上传 token：已记住（' + t.slice(0, 6) + '…），换设备或清缓存后要重填') : '上传 token：这台浏览器还没存，传图时会让你填一次';
+  var b = document.getElementById('uptoken');
+  if (b) b.textContent = t ? '更换上传 token' : '设置上传 token';
+}
 function askToken(){
   const t = prompt('上传要先给一个 GitHub token（只需一次，只存在这台浏览器）。\n\n生成方法：GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens，选仓库 chomer158/img，给 Contents: Read and write。\n\n把 token 贴在这里：');
   if (t && t.trim()) { try { localStorage.setItem(TOKEN_KEY, t.trim()); } catch {} toast('token 已保存'); return t.trim(); }
@@ -158,15 +167,16 @@ document.getElementById('uptoken').addEventListener('click', () => {
   const old = getToken();
   const t = prompt('现在的 token：' + (old ? old.slice(0, 8) + '…' : '（没设）') + '\n\n换一个就贴新的，清空就输入 - 删掉：');
   if (t === null) return;
-  if (t.trim() === '-') { try { localStorage.removeItem(TOKEN_KEY); } catch {} toast('token 删了'); return; }
-  if (t.trim()) { try { localStorage.setItem(TOKEN_KEY, t.trim()); } catch {} toast('token 已保存'); }
+  if (t.trim() === '-') { try { localStorage.removeItem(TOKEN_KEY); } catch {} paintToken(); toast('token 删了'); return; }
+  if (t.trim()) { try { localStorage.setItem(TOKEN_KEY, t.trim()); } catch {} paintToken(); toast('token 已保存'); }
 });
 
 function finishUpload(r){
   upMsg.innerHTML = '好了：<span class="uplink">' + esc(r.url) + '</span>';
   navigator.clipboard?.writeText(r.url).catch(()=>{});
   toast(r.created ? '传好了，链接已复制' : '这张图图床里已经有了，链接已复制');
-  load();
+  paintToken();
+load();
 }
 
 upFile.addEventListener('change', async () => {
@@ -184,7 +194,14 @@ upFile.addEventListener('change', async () => {
     const r = await uploadOne(f, tok);
     finishUpload(r);
   } catch (e) {
-    upMsg.textContent = '上传失败：' + e.message;
+    var msg = String(e && e.message || e);
+    if (/HTTP (401|403)/.test(msg)) {
+      try { localStorage.removeItem(TOKEN_KEY); } catch {}
+      paintToken();
+      upMsg.textContent = 'token 失效了（' + msg + '），已经清掉，再传一次会请你填新的';
+    } else {
+      upMsg.textContent = '上传失败：' + msg;
+    }
   } finally { upFile.value = ''; }
 });
 
