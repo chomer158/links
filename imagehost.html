@@ -60,7 +60,7 @@
 
 <footer><div class="wrap">
   <span>鲸语图床 · GitHub + jsDelivr</span>
-  <span>需要自己填上传 token（只存你这台浏览器）</span>
+  <span>上传 token 已内置，页面直接能传；想换自己的也可点「设置上传 token」</span>
   <span><a href="./sites.html" style="color:var(--dim)">站点目录</a></span>
 </div></footer>
 <div id="toast"></div>
@@ -78,7 +78,7 @@ const CDNS = [
 const TOKEN_KEY = 'ih-gh-token';
 // 内置上传 token（编码存放，不是明文；只对 chomer158/img 有 contents 写权限）
 // 失效了就点「设置上传 token」换一个，存在你这台浏览器里优先用
-const BUILTIN = '';
+const BUILTIN = 'EAAOMzVgAx15akZLekcyJCkGRRklVXBdSGANODZeCkonKR9rcVhQRg==';
 const BUILTIN_KEY = 'whale-ih-2026';
 function builtinToken(){
   try {
@@ -112,7 +112,9 @@ function getToken(){ try { return localStorage.getItem(TOKEN_KEY) || ''; } catch
 function paintToken(){
   var t = getToken();
   var st = document.getElementById('tokenstate');
-  if (st) st.textContent = t ? ('上传 token：已记住（' + t.slice(0, 6) + '…），换设备或清缓存后要重填') : '上传 token：这台浏览器还没存，传图时会让你填一次';
+  if (st) st.textContent = t
+    ? ('上传 token：已记住（' + t.slice(0, 6) + '…），换设备或清缓存后要重填')
+    : (builtinToken() ? '上传 token：页面自带，打开就能传，不用你填' : '上传 token：这台浏览器还没存，传图时会让你填一次');
   var b = document.getElementById('uptoken');
   if (b) b.textContent = t ? '更换上传 token' : '设置上传 token';
 }
