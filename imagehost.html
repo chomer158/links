@@ -209,7 +209,9 @@ upFile.addEventListener('change', async () => {
 
 async function load(){
   try {
-    const r = await fetch('https://api.github.com/repos/' + REPO + '/contents/' + DIR + '?ref=' + BRANCH, {cache:'no-store'});
+    const lt = getToken() || builtinToken();
+    const r = await fetch('https://api.github.com/repos/' + REPO + '/contents/' + DIR + '?ref=' + BRANCH,
+      { cache: 'no-store', headers: lt ? ghHeaders(lt) : {} });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const list = (await r.json()).filter(x => x.type === 'file');
     if (!list.length) { grid.innerHTML = '<div class="empty">图床还是空的</div>'; sumEl.textContent = '0 张'; return; }
@@ -239,7 +241,7 @@ async function load(){
       });
     });
   } catch (e) {
-    grid.innerHTML = '<div class="empty">读不到图床列表：' + esc(e.message) + '<br>GitHub API 可能限流了，过一两分钟刷新试试</div>';
+    grid.innerHTML = '<div class="empty">读不到图床列表：' + esc(e.message) + '<br>' + (String(e.message).indexOf('403') >= 0 ? 'GitHub 限流了（同一出口 IP 一小时 60 次），稍等一会儿刷新；页面已带内置 token，正常不该撞这个' : '稍后刷新试试') + '</div>';
     sumEl.textContent = '读取失败';
   }
 }
