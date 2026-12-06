@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "apis": {
+    "1": {
+      "version": "1.0.1",
+      "sha256": "4cd061fa55d85235ca24dacf5161b4dad2a745c309a805803695c57736c74191",
+      "sig": "onZAoLYP850vzZ/5zhf1TIRHRaE1fC2hlNFM1Vk8TtBC5VryfqucGjgHINJ/bV1UrWdNdO0f2pjpSeAHXCCLDQ==",
+      "path": "huangdoushuang-1.0.1.zip"
+    }
+  }
+}

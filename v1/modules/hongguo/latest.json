@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "apis": {
+    "1": {
+      "version": "1.0.10",
+      "sha256": "ef7974f0ea455c32f959a231d3467a729544244a06a807b35ec7bec1b4c00828",
+      "sig": "6QYcMvba4OEXA384jsSXuyqLRBLwNTDIFEKN+q2YEeybWxpobsg0gDIKvuqtJ18W4iYoSJkoqglZZPl8Mtn/DQ==",
+      "path": "hongguo-1.0.10.zip"
+    }
+  }
+}

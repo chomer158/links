@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "apis": {
+    "1": {
+      "version": "1.0.1",
+      "sha256": "d8368e9aa190dac3d1ccfaf91a73c48fde58a248c5d6a8a989668c13ac86438d",
+      "sig": "Ep1c5nzK8QsiOAybUieeR7AvLRBvEQ0NpfQRWgIGGXze21KZwgmeG5VxlV0kor3crIG/r26Ga58uFOua3THtAg==",
+      "path": "huangguobang-1.0.1.zip"
+    }
+  }
+}

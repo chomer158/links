@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "apis": {
+    "1": {
+      "version": "1.0.1",
+      "sha256": "b38afbf0bc112f6bf98cc24a8f433e8965fb1f68d3d44954d44b4792b12c8740",
+      "sig": "z4ZGpJrtyXuaUiwGTo+fJO6jGrezcQHdbE3LqVXrjTp0l6Ba/SY+evhGNmVmjngW1PJOItEr9P66hmEVEmdXCA==",
+      "path": "duanjuapi-1.0.1.zip"
+    }
+  }
+}
