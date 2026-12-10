@@ -249,6 +249,11 @@ footer a:hover{color:var(--cyan)}
 .step b{font-size:13px;font-weight:800;letter-spacing:1.5px;display:block;margin-bottom:12px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .step h3{margin:0 0 8px;font-size:16.5px}
 .step p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
+/* 特性卡：5 张时最后一行居中 */
+.grid3{display:flex;flex-wrap:wrap;justify-content:center}
+.grid3 .card{flex:0 1 calc((100% - 32px)/3);min-width:240px}
+@media(max-width:900px){.grid3 .card{flex-basis:calc((100% - 16px)/2)}}
+@media(max-width:620px){.grid3 .card{flex-basis:100%}}
 </style>
 </head>
 <body>
