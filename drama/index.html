@@ -220,6 +220,35 @@ footer a:hover{color:var(--cyan)}
 .stats b{font-size:20px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .stats span{font-size:11.5px;color:#6f7588}
 @media(max-width:600px){.stats{gap:30px}.stats b{font-size:18px}}
+/* hero 左右分栏 */
+.hero{padding:56px 0 36px;text-align:left}
+.hero-split{display:grid;grid-template-columns:1.02fr .98fr;gap:36px;align-items:center}
+.hero-copy .badge{margin-bottom:18px}
+.hero-copy h1{text-align:left;font-size:clamp(30px,4.4vw,46px)}
+.hero-copy .lead{text-align:left;margin:0 0 24px}
+.hero-copy .cta{justify-content:flex-start}
+.hero-copy .mini{text-align:left}
+.hero-points{list-style:none;margin:26px 0 0;padding:0;display:flex;flex-direction:column;gap:11px}
+.hero-points li{display:flex;gap:10px;font-size:14px;color:#9aa0b4;line-height:1.5}
+.hero-points li::before{content:"✓";color:#34d399;font-weight:800;flex:none}
+.hero-stage{margin:0;width:100%;max-width:350px;justify-self:center}
+@media(max-width:900px){
+  .hero-split{grid-template-columns:1fr;gap:30px}
+  .hero-copy h1{text-align:center;font-size:clamp(27px,7.2vw,40px)}
+  .hero-copy .lead{text-align:center}
+  .hero-copy .cta{justify-content:center}
+  .hero-copy .mini{text-align:center}
+  .hero-stage{max-width:300px}
+  .hero-points{margin-top:22px}
+}
+/* 三步上手 */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:820px){.steps{grid-template-columns:1fr}}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px 22px;transition:transform .25s ease,border-color .25s,background .25s}
+.step:hover{transform:translateY(-3px);border-color:rgba(34,211,238,.4);background:rgba(34,211,238,.05)}
+.step b{font-size:13px;font-weight:800;letter-spacing:1.5px;display:block;margin-bottom:12px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.step h3{margin:0 0 8px;font-size:16.5px}
+.step p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
 </style>
 </head>
 <body>
@@ -240,50 +269,49 @@ footer a:hover{color:var(--cyan)}
 </header>
 
 <main id="top">
-  <div class="wrap hero">
-    <div class="badge"><span class="dot"></span><span id="verBadge">正在获取最新版本…</span></div>
-    <h1>一个 App，<span class="grad">看遍全网短剧</span></h1>
-    <p class="lead">红果、黄果、黄豆、短剧合集、AGE 动漫……多个站源聚合在一起，自动切换、自动补链。打开就能刷，不用再到处找资源。</p>
-    <div class="cta">
-      <a class="btn primary" href="#download">立即下载</a>
-      <a class="btn ghost" href="#features">看看特性</a>
-    </div>
-    <div class="mini">当前最新 <code id="verMini">1.1.107+302</code> · 安卓 / Windows / macOS / Linux</div>
+    <div class="wrap hero">
+    <div class="hero-split">
+      <div class="hero-copy">
+        <div class="badge"><span class="dot"></span><span id="verBadge">正在获取最新版本…</span></div>
+        <h1>一个 App，<span class="grad">看遍全网短剧</span></h1>
+        <p class="lead">红果、黄果、黄豆、短剧合集、AGE 动漫……几个片库聚合在一起，自动切换、自动补链。打开就能刷，不用再到处找资源。</p>
+        <div class="cta">
+          <a class="btn primary" href="#download">立即下载</a>
+          <a class="btn ghost" href="#howto">怎么用</a>
+        </div>
+        <div class="mini">当前最新 <code id="verMini">1.1.107+302</code> · 安卓 / Windows / macOS / Linux</div>
+        <ul class="hero-points">
+          <li>五个片库同屏切换：红果 / 黄果 / 黄豆 / 短剧合集 / AGE</li>
+          <li>健康模式只留红果，给家人用也放心，退出要密码</li>
+          <li>免费、不注册、没有片头广告</li>
+        </ul>
+      </div>
+      <div class="hero-stage">
 
-    <div class="hero-stage">
-      <div class="float-card fc-left" aria-hidden="true">
-        <div class="fc-cover" style="background:linear-gradient(135deg,#6d4cff,#22d3ee)"></div>
-        <div class="fc-title">重生豪门</div>
-        <div class="fc-meta">红果 · 全 80 集</div>
-      </div>
-      <div class="float-card fc-right" aria-hidden="true">
-        <div class="fc-cover" style="background:linear-gradient(135deg,#f472b6,#f59e0b)"></div>
-        <div class="fc-title">穿越王者</div>
-        <div class="fc-meta">红果 · 更新至 12 集</div>
-      </div>
-      <div class="phone" aria-hidden="true">
-        <div class="screen">
-          <div class="s-top">
-            <span class="s-logo">黑白短剧库</span>
-            <span class="s-src">红果 ▾</span>
+        <div class="phone" aria-hidden="true">
+          <div class="screen">
+            <div class="s-top">
+              <span class="s-logo">黑白短剧库</span>
+              <span class="s-src">红果 ▾</span>
+            </div>
+            <div class="s-tabs"><b>推荐</b><span>短剧</span><span>漫剧</span><span>吃瓜</span></div>
+            <div class="s-hero">
+              <span class="s-tag">今日热播</span>
+              <strong>神瞳觉醒</strong>
+              <small>重生逆袭 · 全 21 集</small>
+            </div>
+            <div class="s-row">
+              <div class="s-poster p1"><span class="s-poster-t">战神归来</span><span class="s-poster-s">更新中</span></div>
+              <div class="s-poster p2"><span class="s-poster-t">赘婿逆袭</span><span class="s-poster-s">全 80 集</span></div>
+              <div class="s-poster p3"><span class="s-poster-t">甜宠日常</span><span class="s-poster-s">已完结</span></div>
+            </div>
+            <div class="s-row s-row2">
+              <div class="s-poster p4"><span class="s-poster-t">系统觉醒</span><span class="s-poster-s">更新中</span></div>
+              <div class="s-poster p5"><span class="s-poster-t">古装复仇</span><span class="s-poster-s">全 60 集</span></div>
+              <div class="s-poster p6"><span class="s-poster-t">总裁甜宠</span><span class="s-poster-s">已完结</span></div>
+            </div>
+            <div class="s-nav"><span>首页</span><span>发现</span><span>广场</span><span>历史</span><b>我的</b></div>
           </div>
-          <div class="s-tabs"><b>推荐</b><span>短剧</span><span>漫剧</span><span>吃瓜</span></div>
-          <div class="s-hero">
-            <span class="s-tag">今日热播</span>
-            <strong>神瞳觉醒</strong>
-            <small>重生逆袭 · 全 21 集</small>
-          </div>
-          <div class="s-row">
-            <div class="s-poster p1"><span class="s-poster-t">战神归来</span><span class="s-poster-s">更新中</span></div>
-            <div class="s-poster p2"><span class="s-poster-t">赘婿逆袭</span><span class="s-poster-s">全 80 集</span></div>
-            <div class="s-poster p3"><span class="s-poster-t">甜宠日常</span><span class="s-poster-s">已完结</span></div>
-          </div>
-          <div class="s-row s-row2">
-            <div class="s-poster p4"><span class="s-poster-t">系统觉醒</span><span class="s-poster-s">更新中</span></div>
-            <div class="s-poster p5"><span class="s-poster-t">古装复仇</span><span class="s-poster-s">全 60 集</span></div>
-            <div class="s-poster p6"><span class="s-poster-t">总裁甜宠</span><span class="s-poster-s">已完结</span></div>
-          </div>
-          <div class="s-nav"><span>首页</span><span>发现</span><span>广场</span><span>历史</span><b>我的</b></div>
         </div>
       </div>
     </div>
@@ -294,7 +322,17 @@ footer a:hover{color:var(--cyan)}
     </div>
   </div>
 
-  <section id="features">
+  <section id="howto">
+    <div class="wrap">
+      <div class="sec-head"><h2>三步就能看</h2><p>不用注册、不用折腾，下载完直接刷</p></div>
+      <div class="steps">
+        <div class="step reveal"><b>01</b><h3>选一个片库</h3><p>红果、黄果、黄豆、短剧合集、AGE，右上角一键切换，哪个能播就用哪个。</p></div>
+        <div class="step reveal"><b>02</b><h3>点开就播</h3><p>列表点封面进详情，再点剧集直接播放；某一集打不开，换个源再点一次就行。</p></div>
+        <div class="step reveal"><b>03</b><h3>追剧不丢</h3><p>看过的自动进「历史」，喜欢的收进「我的追剧」，下次打开接着看。</p></div>
+      </div>
+    </div>
+  </section>
+<section id="features">
     <div class="wrap">
       <div class="sec-head">
         <h2>为「想安心看剧」做的</h2>
