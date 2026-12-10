@@ -254,6 +254,11 @@ footer a:hover{color:var(--cyan)}
 .grid3 .card{flex:0 1 calc((100% - 32px)/3);min-width:240px}
 @media(max-width:900px){.grid3 .card{flex-basis:calc((100% - 16px)/2)}}
 @media(max-width:620px){.grid3 .card{flex-basis:100%}}
+/* 只发安卓：下载区单列居中 */
+.dl-wrap{grid-template-columns:1fr;max-width:640px;margin:0 auto}
+/* 四张特性卡两列 */
+.grid3 .card{flex-basis:calc((100% - 16px)/2)}
+@media(max-width:620px){.grid3 .card{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -284,7 +289,7 @@ footer a:hover{color:var(--cyan)}
           <a class="btn primary" href="#download">立即下载</a>
           <a class="btn ghost" href="#howto">怎么用</a>
         </div>
-        <div class="mini">当前最新 <code id="verMini">1.1.107+302</code> · 安卓 / Windows / macOS / Linux</div>
+        <div class="mini">当前最新 <code id="verMini">1.1.107+302</code> · 安卓版</div>
         <ul class="hero-points">
           <li>五个片库同屏切换：红果 / 黄果 / 黄豆 / 短剧合集 / AGE</li>
           <li>健康模式只留红果，给家人用也放心，退出要密码</li>
@@ -348,7 +353,6 @@ footer a:hover{color:var(--cyan)}
         <div class="card reveal"><div class="ico">🛡️</div><h3>健康模式</h3><p>只留红果短剧、隐藏换源入口，广场只显示红果分享。给家人用也放心，退出要密码。</p></div>
         <div class="card reveal"><div class="ico">💬</div><h3>追剧广场</h3><p>大家在看什么，直接分享出来。点赞、评论、追同款，一个人看剧也能有伴。</p></div>
         <div class="card reveal"><div class="ico">⬇️</div><h3>离线缓存</h3><p>喜欢的剧集提前下好，地铁上、被窝里没网也能接着看。</p></div>
-        <div class="card reveal"><div class="ico">💻</div><h3>多端可用</h3><p>安卓手机、Windows、macOS、Linux 都有安装包，进度跟着账号走。</p></div>
       </div>
     </div>
   </section>
@@ -374,7 +378,7 @@ footer a:hover{color:var(--cyan)}
     <div class="wrap">
       <div class="sec-head">
         <h2>下载</h2>
-        <p>安卓推荐 arm64 版；电脑版直接安装</p>
+        <p>安卓手机装 arm64 版就行</p>
       </div>
       <div class="dl-wrap">
         <div class="dl-card">
@@ -393,16 +397,7 @@ footer a:hover{color:var(--cyan)}
           </div>
           <div class="tip">装了旧版？打开 App 会提示强制更新，点一下就能升到最新版，记录不丢。</div>
         </div>
-        <div class="dl-card" style="background:linear-gradient(160deg,rgba(34,211,238,.1),rgba(124,92,255,.05));border-color:rgba(34,211,238,.28)">
-          <h3>电脑版</h3>
-          <div class="ver">Windows / macOS / Linux</div>
-          <div class="dl-list">
-            <a class="dl-item" data-dl="win" href="#"><span><span class="n">Windows</span><span class="s">安装包 · 64 位</span></span><span class="go">下载 →</span></a>
-            <a class="dl-item" data-dl="mac" href="#"><span><span class="n">macOS</span><span class="s">通用 dmg</span></span><span class="go">下载 →</span></a>
-            <a class="dl-item" data-dl="linux" href="#"><span><span class="n">Linux</span><span class="s">AppImage</span></span><span class="go">下载 →</span></a>
-          </div>
-          <div class="tip">电脑版和手机版是同一个账号体系，收藏、历史互通。</div>
-        </div>
+
       </div>
     </div>
   </section>
