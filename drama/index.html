@@ -180,6 +180,46 @@ footer a:hover{color:var(--cyan)}
 
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
 .reveal.in{opacity:1;transform:none}
+/* Hero 舞台与浮动卡 */
+.hero-stage{position:relative;margin:44px auto 0;width:min(300px,72vw)}
+@media(min-width:900px){.hero-stage{width:920px;display:flex;justify-content:center}}
+.float-card{position:absolute;width:156px;padding:12px;border-radius:16px;border:1px solid var(--line);background:rgba(18,18,30,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none;box-shadow:0 18px 44px rgba(0,0,0,.5);display:none;text-align:left}
+@media(min-width:900px){.float-card{display:block}}
+.fc-left{left:30px;top:70px;transform:rotate(-7deg)}
+.fc-right{right:30px;top:250px;transform:rotate(6deg)}
+.fc-cover{height:92px;border-radius:11px;margin-bottom:10px;position:relative;overflow:hidden}
+.fc-cover::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 20%,rgba(255,255,255,.35),transparent 55%)}
+.fc-title{font-size:13px;font-weight:700;color:#eef0ff}
+.fc-meta{font-size:11px;color:#7b8197;margin-top:3px}
+/* 手机模拟界面 */
+.s-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.s-logo{font-size:15px;font-weight:800;color:#f2f3f8}
+.s-src{font-size:10px;color:#c9cdfb;border:1px solid rgba(124,92,255,.45);background:rgba(124,92,255,.14);border-radius:999px;padding:3px 9px}
+.s-tabs{display:flex;gap:14px;font-size:11px;color:#6f7588;margin-bottom:10px}
+.s-tabs b{color:#f2f3f8;position:relative}
+.s-tabs b::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;border-radius:2px;background:var(--grad)}
+.s-hero{height:132px;border-radius:14px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;position:relative;overflow:hidden;background:linear-gradient(135deg,#5b3df0 0%,#7c5cff 45%,#22d3ee 100%)}
+.s-hero::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 78% 18%,rgba(255,255,255,.42),transparent 52%)}
+.s-hero .s-tag{align-self:flex-start;font-size:9px;font-weight:700;letter-spacing:.5px;color:#0a0a12;background:rgba(255,255,255,.9);border-radius:999px;padding:2px 8px;margin-bottom:4px;position:relative;z-index:1}
+.s-hero strong{font-size:17px;color:#fff;position:relative;z-index:1;text-shadow:0 2px 10px rgba(0,0,0,.25)}
+.s-hero small{font-size:10px;color:rgba(255,255,255,.82);position:relative;z-index:1}
+.s-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
+.s-poster{height:84px;border-radius:10px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:7px;border:1px solid rgba(255,255,255,.07)}
+.s-poster::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.14),transparent 55%)}
+.s-poster-t{font-size:9.5px;font-weight:700;color:#fff;position:relative;z-index:1;line-height:1.25}
+.s-poster-s{font-size:8px;color:rgba(255,255,255,.7);position:relative;z-index:1}
+.p1{background:linear-gradient(150deg,#2b1f6e,#6d4cff)}
+.p2{background:linear-gradient(150deg,#0f3d4a,#22d3ee)}
+.p3{background:linear-gradient(150deg,#5c1e3d,#f472b6)}
+.p4{background:linear-gradient(150deg,#3a2a12,#f59e0b)}
+.p5{background:linear-gradient(150deg,#1f3b2f,#34d399)}
+.p6{background:linear-gradient(150deg,#3b1f4f,#a855f7)}
+/* 统计条 */
+.stats{display:flex;justify-content:center;gap:44px;margin-top:38px}
+.stats div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.stats b{font-size:20px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stats span{font-size:11.5px;color:#6f7588}
+@media(max-width:600px){.stats{gap:30px}.stats b{font-size:18px}}
 </style>
 </head>
 <body>
@@ -210,16 +250,47 @@ footer a:hover{color:var(--cyan)}
     </div>
     <div class="mini">当前最新 <code id="verMini">1.1.107+302</code> · 安卓 / Windows / macOS / Linux</div>
 
-    <div class="phone" aria-hidden="true">
-      <div class="screen">
-        <div class="s-head"><span>黑白短剧库</span><span class="s-chip">红果</span></div>
-        <div class="s-banner">今日热播 · 精选短剧</div>
-        <div class="s-grid">
-          <div class="s-card"></div><div class="s-card"></div>
-          <div class="s-card"></div><div class="s-card"></div>
-        </div>
-        <div class="s-nav"><span>首页</span><span>发现</span><span>广场</span><span>历史</span><b>我的</b></div>
+    <div class="hero-stage">
+      <div class="float-card fc-left" aria-hidden="true">
+        <div class="fc-cover" style="background:linear-gradient(135deg,#6d4cff,#22d3ee)"></div>
+        <div class="fc-title">重生豪门</div>
+        <div class="fc-meta">红果 · 全 80 集</div>
       </div>
+      <div class="float-card fc-right" aria-hidden="true">
+        <div class="fc-cover" style="background:linear-gradient(135deg,#f472b6,#f59e0b)"></div>
+        <div class="fc-title">穿越王者</div>
+        <div class="fc-meta">红果 · 更新至 12 集</div>
+      </div>
+      <div class="phone" aria-hidden="true">
+        <div class="screen">
+          <div class="s-top">
+            <span class="s-logo">黑白短剧库</span>
+            <span class="s-src">红果 ▾</span>
+          </div>
+          <div class="s-tabs"><b>推荐</b><span>短剧</span><span>漫剧</span><span>吃瓜</span></div>
+          <div class="s-hero">
+            <span class="s-tag">今日热播</span>
+            <strong>神瞳觉醒</strong>
+            <small>重生逆袭 · 全 21 集</small>
+          </div>
+          <div class="s-row">
+            <div class="s-poster p1"><span class="s-poster-t">战神归来</span><span class="s-poster-s">更新中</span></div>
+            <div class="s-poster p2"><span class="s-poster-t">赘婿逆袭</span><span class="s-poster-s">全 80 集</span></div>
+            <div class="s-poster p3"><span class="s-poster-t">甜宠日常</span><span class="s-poster-s">已完结</span></div>
+          </div>
+          <div class="s-row s-row2">
+            <div class="s-poster p4"><span class="s-poster-t">系统觉醒</span><span class="s-poster-s">更新中</span></div>
+            <div class="s-poster p5"><span class="s-poster-t">古装复仇</span><span class="s-poster-s">全 60 集</span></div>
+            <div class="s-poster p6"><span class="s-poster-t">总裁甜宠</span><span class="s-poster-s">已完结</span></div>
+          </div>
+          <div class="s-nav"><span>首页</span><span>发现</span><span>广场</span><span>历史</span><b>我的</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="stats">
+      <div><b>6</b><span>个站源</span></div>
+      <div><b>4</b><span>端可用</span></div>
+      <div><b>日更</b><span>新剧不断</span></div>
     </div>
   </div>
 
