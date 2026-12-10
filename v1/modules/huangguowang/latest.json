@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "apis": {
+    "1": {
+      "version": "1.0.10",
+      "sha256": "b3f14c3e004fd1e304596fae203fe5d7e8164b0d2855a4ce7235602b643d1f93",
+      "sig": "wCYbvhfs/mQfALPyIzE1h1jHv4bBklRdqDQTPCGPc2XlYV0je76LrupEFPkmQCTc/IXMwSzkrubkjXyE9gv7Dw==",
+      "path": "huangguowang-1.0.10.zip"
+    }
+  }
+}
