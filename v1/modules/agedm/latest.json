@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "apis": {
+    "1": {
+      "version": "1.1.7",
+      "sha256": "f16f6e95108e6bdc4f5a39ffc9f93099d8c26127940bf33dc715576a1cdcfa58",
+      "sig": "Y55RdDu2uHLVta1PNbD7r4C1n8yUyzd1dpm3Pr4ssh6WDOV8xw0uzAVLGhbwnu9OkPMe/jpG0ypa1LEhNVWyAg==",
+      "path": "agedm-1.1.7.zip"
+    }
+  }
+}
