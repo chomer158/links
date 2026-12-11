@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "apis": {
+    "1": {
+      "version": "1.0.0",
+      "sha256": "adb2cdfe257ab88cb731ced2dac383aa0f4251770ab2138bbf0fda7e4a6f932e",
+      "sig": "6TJ73oPsm7tEJkU+ywVfBzVXMjjbIIQu/nBCU7RClpohT1iuhwY6OFT+VAA2nhD01ce6+9rtIT44w7SKy0rWDA==",
+      "path": "drama91-1.0.0.zip"
+    }
+  }
+}
