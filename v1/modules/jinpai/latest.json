@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "apis": {
+    "1": {
+      "version": "1.0.1",
+      "sha256": "dd25293651a0e0a618ee687e7267d12d005c621e0db00a8fb18031d3f75074f2",
+      "sig": "g5HDemtjXApqO35kWYFRCTxsjGy7M0w/DIpsEe3cY/2N/N0nxqYPTqpRZqe/I7PUwJWpWxELCMdfuTDQ9SfZBA==",
+      "path": "jinpai-1.0.1.zip"
+    }
+  }
+}
