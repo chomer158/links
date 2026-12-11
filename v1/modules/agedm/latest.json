@@ -2,10 +2,10 @@
   "format": 1,
   "apis": {
     "1": {
-      "version": "1.1.7",
-      "sha256": "f16f6e95108e6bdc4f5a39ffc9f93099d8c26127940bf33dc715576a1cdcfa58",
-      "sig": "Y55RdDu2uHLVta1PNbD7r4C1n8yUyzd1dpm3Pr4ssh6WDOV8xw0uzAVLGhbwnu9OkPMe/jpG0ypa1LEhNVWyAg==",
-      "path": "agedm-1.1.7.zip"
+      "version": "1.1.11",
+      "sha256": "8850c31ad7fa881a5abb9f689a052edca736d223091d7e13906e47fd47a5d54a",
+      "sig": "ytAatBR9jz2JC8Nmw2KqrB7fOcxbXUv8N7Jx0F4QzGVsbDVjl2vZmy1M7CyAUMyhbCIDUN+82ADF8Djj5NsaDQ==",
+      "path": "agedm-1.1.11.zip"
     }
   }
 }
