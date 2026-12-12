@@ -238,9 +238,14 @@ async function run() {
           ok++;
           st.className = 'st ok';
           tx.textContent = r.ms + 'ms';
-          st.title = r.finalUrl && r.finalUrl.replace(/\/+$/, '') !== s.url.replace(/\/+$/, '')
-            ? '跳到了 ' + r.finalUrl
-            : '';
+          const moved = r.finalUrl && r.finalUrl.replace(/\/+$/, '') !== s.url.replace(/\/+$/, '');
+          if (moved) {
+            st.title = '已跟到新地址 ' + r.finalUrl;
+            // 站点自己跳走了就跟过去，别让卡片一直指旧地址
+            try { card.setAttribute('href', r.finalUrl); } catch (e) {}
+          } else {
+            st.title = '';
+          }
         } else {
           st.className = 'st bad';
           tx.textContent = r.status ? '打不开 ' + r.status : (r.err === 'AbortError' ? '超时' : '打不开');
