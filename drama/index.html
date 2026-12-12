@@ -396,7 +396,7 @@ footer a:hover{color:var(--cyan)}
               <span><span class="n">平板 / 电脑模拟器</span><span class="s">在电脑上跑安卓模拟器时用</span></span><span class="go">下载 →</span>
             </a>
           </div>
-          <div class="tip">装了旧版？打开 App 会提示强制更新，点一下就能升到最新版，记录不丢。</div>
+          <div class="tip">装了旧版？打开 App 会提示强制更新，点一下就能升到最新版，记录不丢。<br>下载中断、装不上？<a href="https://github.com/chomer158/heibai-tv/releases/latest" target="_blank" rel="noopener">点这里走 GitHub 原链</a>，下完核对文件大小（arm64 约 64 MB、v7a 约 49 MB），大小不对就是没下完整。</div>
         </div>
 
       </div>
@@ -435,9 +435,9 @@ footer a:hover{color:var(--cyan)}
 (function(){
   var LATEST_API = 'https://sites.zhelishijibabangdeshequ.app/v1/latest';
   var assets = {
-    arm64:   'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.107/duanju-1.1.107%2B302-arm64-v8a.apk',
-    armeabi: 'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.107/duanju-1.1.107%2B302-armeabi-v7a.apk',
-    x86_64:  'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.107/duanju-1.1.107%2B302-x86_64.apk',
+    arm64:   'https://f.huajijiang.app/ds/dl/duanju-1.1.107%2B302-arm64-v8a.apk',
+    armeabi: 'https://f.huajijiang.app/ds/dl/duanju-1.1.107%2B302-armeabi-v7a.apk',
+    x86_64:  'https://f.huajijiang.app/ds/dl/duanju-1.1.107%2B302-x86_64.apk',
     win:     'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.107/duanju-1.1.107%2B302-windows-x64-setup.exe',
     mac:     'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.107/duanju-1.1.107%2B302-macos-universal.dmg',
     linux:   'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.107/duanju-1.1.107%2B302-linux-x86_64.AppImage'
@@ -452,20 +452,21 @@ footer a:hover{color:var(--cyan)}
   // 拉最新版本号
   fetch(LATEST_API, {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
     if (!d || !d.version) return;
-    var tag = d.url || '';
-    var m = tag.match(/app-v([0-9.]+)-([0-9]+)/);
-    var relTag = m ? ('app-v' + m[1] + '-' + m[2]) : '';
+    var relTag = 'app-v' + String(d.version).split('+')[0];
     document.getElementById('verBadge').textContent = '最新版 ' + d.version + ' 已发布';
     document.getElementById('verMini').textContent = d.version;
     document.getElementById('verDl').textContent = d.version;
     if (relTag) {
-      var base = 'https://github.com/chomer158/heibai-tv/releases/download/' + relTag + '/duanju-' + encodeURIComponent(d.version) + '-';
-      assets.arm64   = base + 'arm64-v8a.apk';
-      assets.armeabi = base + 'armeabi-v7a.apk';
-      assets.x86_64  = base + 'x86_64.apk';
-      assets.win     = base + 'windows-x64-setup.exe';
-      assets.mac     = base + 'macos-universal.dmg';
-      assets.linux   = base + 'linux-x86_64.AppImage';
+      // 安卓包走站内中转（f.huajijiang.app），比国内直连 GitHub 稳，不容易下到一半断
+      var dlBase = 'https://f.huajijiang.app/ds/dl/duanju-' + encodeURIComponent(d.version) + '-';
+      assets.arm64   = dlBase + 'arm64-v8a.apk';
+      assets.armeabi = dlBase + 'armeabi-v7a.apk';
+      assets.x86_64  = dlBase + 'x86_64.apk';
+      // 桌面端没做中转，仍走 GitHub
+      var ghBase = 'https://github.com/chomer158/heibai-tv/releases/download/' + relTag + '/duanju-' + encodeURIComponent(d.version) + '-';
+      assets.win     = ghBase + 'windows-x64-setup.exe';
+      assets.mac     = ghBase + 'macos-universal.dmg';
+      assets.linux   = ghBase + 'linux-x86_64.AppImage';
       document.querySelectorAll('[data-dl]').forEach(function(a){
         var key = a.getAttribute('data-dl');
         if (assets[key]) a.href = assets[key];
