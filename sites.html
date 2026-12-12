@@ -112,6 +112,8 @@ a{color:inherit;text-decoration:none}
 const base = location.pathname.replace(/[^/]*$/, '');
 // 2026-12-03：站点列表改从服务器读，改完即时生效，不用再推 GitHub
 const SITES_API = 'https://l.huajijiang.app/api/sites';
+// 2026-12-12：状态由服务器实测（能看出 404/5xx 和跳转），本机探测只作兜底
+const STATUS_API = 'https://l.huajijiang.app/api/sitestatus';
 const grid = document.getElementById('grid');
 const sumEl = document.getElementById('sum');
 const footEl = document.getElementById('foot');
@@ -213,14 +215,43 @@ async function run() {
     }
 
     let ok = 0;
+    let remote = null;
+    try {
+      const rr = await (await fetch(STATUS_API + '?t=' + Date.now(), { cache: 'no-store' })).json();
+      if (rr && Array.isArray(rr.results)) remote = rr.results;
+    } catch (e) {
+      remote = null;
+    }
     await Promise.all(sites.map(async (s, i) => {
       const card = cards[i];
       if (!card) return;
+      const st = card.querySelector('.st');
+      const tx = st.querySelector('.tx');
+      if (remote) {
+        const r = remote.find((x) => x && x.url === s.url);
+        if (!r) {
+          st.className = 'st bad';
+          tx.textContent = '没测到';
+          return;
+        }
+        if (r.ok) {
+          ok++;
+          st.className = 'st ok';
+          tx.textContent = r.ms + 'ms';
+          st.title = r.finalUrl && r.finalUrl.replace(/\/+$/, '') !== s.url.replace(/\/+$/, '')
+            ? '跳到了 ' + r.finalUrl
+            : '';
+        } else {
+          st.className = 'st bad';
+          tx.textContent = r.status ? '打不开 ' + r.status : (r.err === 'AbortError' ? '超时' : '打不开');
+          st.title = '服务器打开 ' + s.url + ' 的结果' + (r.status ? '：HTTP ' + r.status : '：连不上');
+        }
+        return;
+      }
       const mixed = location.protocol === 'https:' && s.url.startsWith('http://');
       if (mixed) {
-        const st = card.querySelector('.st');
         st.className = 'st na';
-        st.querySelector('.tx').textContent = '需 https';
+        tx.textContent = '需 https';
         st.title = '这个站是 http，而本页是 https，浏览器不允许 https 页面请求 http；不是它掉线';
         return;
       }
@@ -231,7 +262,7 @@ async function run() {
 
     const now = new Date().toLocaleTimeString('zh-CN', { hour12: false });
     sumEl.innerHTML = `<b>${ok}</b> / ${sites.length} 在线 · 上次检测 ${now}`;
-    footEl.textContent = '每 30 秒自动刷新 · 检测结果取决于你当前这台设备的网络';
+    footEl.textContent = '每 30 秒自动刷新 · 状态由服务器实测，404 / 5xx 都算打不开' + (remote ? '' : '（服务器没回，显示的是本机网络结果）');
   } finally {
     running = false;
   }
