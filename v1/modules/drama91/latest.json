@@ -2,10 +2,10 @@
   "format": 1,
   "apis": {
     "1": {
-      "version": "1.0.4",
-      "sha256": "6a4f082b0b1874b1a16609787f1a7916b2736b42c844470ca16b5a0261571ef4",
-      "sig": "1HF5DtL+O6olq/h+ejA1UvCL4XhFAcAPYUvVZpCOffMCvjLx7pcS43aAXWGHHGzPsujUNrvV4aB2a9cWGX+0DQ==",
-      "path": "drama91-1.0.4.zip"
+      "version": "1.0.5",
+      "sha256": "f0b44005ce2aa3e429e162394bd85263364d754fc6a76f0fd680ff04e03c4c41",
+      "sig": "w/h1bO3z5HjAhYOyCOvDAB9N6q/YWNir8yKinnOViXZ+Pp1WFDaPKL41pSfc5435ceSj3n1o9dsQESGrcKLgCw==",
+      "path": "drama91-1.0.5.zip"
     }
   }
 }
