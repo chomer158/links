@@ -435,12 +435,13 @@ footer a:hover{color:var(--cyan)}
 (function(){
   var LATEST_API = 'https://sites.zhelishijibabangdeshequ.app/v1/latest';
   var assets = {
-    arm64:   'https://f.huajijiang.app/ds/dl/duanju-1.1.107%2B302-arm64-v8a.apk',
-    armeabi: 'https://f.huajijiang.app/ds/dl/duanju-1.1.107%2B302-armeabi-v7a.apk',
-    x86_64:  'https://f.huajijiang.app/ds/dl/duanju-1.1.107%2B302-x86_64.apk',
-    win:     'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.107/duanju-1.1.107%2B302-windows-x64-setup.exe',
-    mac:     'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.107/duanju-1.1.107%2B302-macos-universal.dmg',
-    linux:   'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.107/duanju-1.1.107%2B302-linux-x86_64.AppImage'
+    // 兜底版本：只有拉不到 /v1/latest 时才会用到，所以这里跟着最近一次发版走（2026-12-12 → 1.1.134+329）
+    arm64:   'https://f.huajijiang.app/ds/dl/duanju-1.1.134%2B329-arm64-v8a.apk',
+    armeabi: 'https://f.huajijiang.app/ds/dl/duanju-1.1.134%2B329-armeabi-v7a.apk',
+    x86_64:  'https://f.huajijiang.app/ds/dl/duanju-1.1.134%2B329-x86_64.apk',
+    win:     'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.134/duanju-1.1.134%2B329-windows-x64-setup.exe',
+    mac:     'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.134/duanju-1.1.134%2B329-macos-universal.dmg',
+    linux:   'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.134/duanju-1.1.134%2B329-linux-x86_64.AppImage'
   };
 
   // 下载按钮
