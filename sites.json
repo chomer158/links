@@ -1,47 +1,12 @@
 {
-    "updatedAt":  "2026-12-06T14:19:31Z",
-    "sites":  [
-                  {
-                      "name":  "幻想乐园 · 前台",
-                      "url":  "https://f.huajijiang.app/",
-                      "note":  "展示页 · 给别人看",
-                      "icon":  "🌙"
-                  },
-                  {
-                      "name":  "幻想乐园 · 后台",
-                      "url":  "https://f.huajijiang.app/admin",
-                      "note":  "维护入口 · 要登录",
-                      "icon":  "🛠"
-                  },
-                  {
-                      "name":  "鲸语短链",
-                      "url":  "https://l.huajijiang.app",
-                      "note":  "短链管理 · 真 302 跳转",
-                      "icon":  "🔗"
-                  },
-                  {
-                      "name":  "鲸语图床",
-                      "url":  "https://sites.zhelishijibabangdeshequ.app/imagehost.html",
-                      "note":  "已上传的图 · 点图复制链接",
-                      "icon":  "🖼"
-                  },
-                  {
-                      "name":  "鲸语搜图",
-                      "url":  "https://av.huajijiang.app/",
-                      "note":  "搜番号 · 搜动画 · 通用图搜",
-                      "icon":  "🔍"
-                  },
-                  {
-                      "name":  "羁绊社区",
-                      "url":  "https://huajijiang.app",
-                      "note":  "主站",
-                      "icon":  "🏠"
-                  },
-                  {
-                      "name":  "黑白短剧库 · 后台",
-                      "url":  "https://f.huajijiang.app/ds/admin",
-                      "note":  "设置与数据 · 要登录",
-                      "icon":  "🎬"
-                  }
-              ]
+  "updatedAt": "2026-12-12T02:52:00Z",
+  "sites": [
+    { "name": "幻想乐园 · 前台", "url": "https://f.huajijiang.app/kuailwfengnan", "note": "展示页 · 给别人看", "icon": "🌙" },
+    { "name": "幻想乐园 · 后台", "url": "https://f.huajijiang.app/hx9k2m", "note": "维护入口 · 要登录", "icon": "🛠" },
+    { "name": "鲸语短链", "url": "https://l.huajijiang.app", "note": "短链管理 · 真 302 跳转", "icon": "🔗" },
+    { "name": "鲸语图床", "url": "https://sites.zhelishijibabangdeshequ.app/imagehost.html", "note": "已上传的图 · 点图复制链接", "icon": "🖼" },
+    { "name": "鲸语搜图", "url": "https://av.huajijiang.app/", "note": "搜番号 · 搜动画 · 通用图搜", "icon": "🔍" },
+    { "name": "羁绊社区", "url": "https://huajijiang.app", "note": "主站", "icon": "🏠" },
+    { "name": "黑白短剧库 · 后台", "url": "https://f.huajijiang.app/ds/admin", "note": "设置与数据 · 要登录", "icon": "🎬" }
+  ]
 }
