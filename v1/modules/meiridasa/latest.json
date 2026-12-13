@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "apis": {
+    "1": {
+      "version": "1.0.1",
+      "sha256": "54e0e25d50f3e669e78343f297c971e1e28392b2017c3967eb439ca60fb8e0e0",
+      "sig": "BHVa0VWwGdmYMqTThifCBSdlq593GlXJLzJt/ItJJyGLsmw9yzsuchvkJZeqLRYf5AI/UzDeepHiITjl7TavCA==",
+      "path": "meiridasa-1.0.1.zip"
+    }
+  }
+}
