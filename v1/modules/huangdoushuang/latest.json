@@ -2,10 +2,10 @@
   "format": 1,
   "apis": {
     "1": {
-      "version": "1.0.4",
-      "sha256": "658a0bbf36bf283ad8daa09fb06ab36a35b90e75e27839d49655e640c10cd742",
-      "sig": "voVooIrk/JL7zIB7Wor4kbWqhUETa6XqJ4Spv8Ekm0hXUN8d2lKlvOaGPL/nTl6ENAPxjSAPl4sI0EBh/juyDg==",
-      "path": "huangdoushuang-1.0.4.zip"
+      "version": "1.0.5",
+      "sha256": "3f5e3322f10d07ceaf94b9cce34d8aa47d66fcb21a886af1e025cf4fd63f3d2b",
+      "sig": "HFmsteRuqYzCXl0gLgAcGy7yAUdULgJWop02mGUGGpeyVTaFM6MRdP49zsLWXX5h7Tim7MNYE6+XbS5DoSqKCQ==",
+      "path": "huangdoushuang-1.0.5.zip"
     }
   }
 }
