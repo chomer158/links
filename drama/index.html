@@ -290,7 +290,7 @@ footer a:hover{color:var(--cyan)}
           <a class="btn primary" href="#download">立即下载</a>
           <a class="btn ghost" href="#howto">怎么用</a>
         </div>
-        <div class="mini">当前最新 <code id="verMini">1.1.107+302</code> · 安卓版</div>
+        <div class="mini">当前最新 <code id="verMini">1.1.147+342</code> · 安卓版</div>
         <ul class="hero-points">
           <li>五个片库同屏切换：红果 / 黄果 / 黄豆 / 短剧合集 / AGE</li>
           <li>健康模式只留红果，给家人用也放心，退出要密码</li>
@@ -384,7 +384,7 @@ footer a:hover{color:var(--cyan)}
       <div class="dl-wrap">
         <div class="dl-card">
           <h3>安卓版</h3>
-          <div class="ver">最新版 <span id="verDl">1.1.107+302</span> · 62 MB</div>
+          <div class="ver">最新版 <span id="verDl">1.1.147+342</span> · 64 MB</div>
           <div class="dl-list">
             <a class="dl-item" data-dl="arm64" href="#">
               <span><span class="n">大多数手机 <em class="rec">推荐</em></span><span class="s">近几年买的手机，选这个就对了</span></span><span class="go">下载 →</span>
@@ -396,7 +396,7 @@ footer a:hover{color:var(--cyan)}
               <span><span class="n">平板 / 电脑模拟器</span><span class="s">在电脑上跑安卓模拟器时用</span></span><span class="go">下载 →</span>
             </a>
           </div>
-          <div class="tip">装了旧版？打开 App 会提示强制更新，点一下就能升到最新版，记录不丢。<br>下载中断、装不上？<a href="https://github.com/chomer158/heibai-tv/releases/latest" target="_blank" rel="noopener">点这里走 GitHub 原链</a>，下完核对文件大小（arm64 约 64 MB、v7a 约 49 MB），大小不对就是没下完整。</div>
+          <div class="tip">装了旧版？打开 App 会提示强制更新，点一下就能升到最新版，记录不丢。<br>下载中断、装不上？<a href="https://github.com/chomer158/heibai-tv-releases/releases/latest" target="_blank" rel="noopener">点这里走 GitHub 原链</a>，下完核对文件大小（arm64 约 64 MB、v7a 约 49 MB），大小不对就是没下完整。</div>
         </div>
 
       </div>
@@ -407,6 +407,10 @@ footer a:hover{color:var(--cyan)}
     <div class="wrap">
       <div class="sec-head"><h2>更新日志</h2><p>最近几版改了什么</p></div>
       <div class="log">
+        <div class="log-item reveal"><div class="v">1.1.147+342<small>2026-12-15</small></div><ul>
+          <li>黄桃短剧、51吃瓜等站源修好了，能看的剧更多</li>
+          <li>更新包下载更稳，首页和详情页的加载也顺手了</li>
+        </ul></div>
         <div class="log-item reveal"><div class="v">1.1.107+302<small>2026-12-10</small></div><ul>
           <li>黄果、黄豆打不开的问题修好了</li>
           <li>新增健康模式：锁定红果、隐藏换源、广场只看红果</li>
@@ -433,15 +437,15 @@ footer a:hover{color:var(--cyan)}
 
 <script>
 (function(){
-  var LATEST_API = 'https://api.huajijiang.app/v1/latest';
+  var LATEST_API = 'https://sites.zhelishijibabangdeshequ.app/v1/latest';
   var assets = {
-    // 兜底版本：只有拉不到 /v1/latest 时才会用到，所以这里跟着最近一次发版走（2026-12-12 → 1.1.134+329）
-    arm64:   'https://api.huajijiang.app/ds/dl/duanju-1.1.134%2B329-arm64-v8a.apk',
-    armeabi: 'https://api.huajijiang.app/ds/dl/duanju-1.1.134%2B329-armeabi-v7a.apk',
-    x86_64:  'https://api.huajijiang.app/ds/dl/duanju-1.1.134%2B329-x86_64.apk',
-    win:     'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.134/duanju-1.1.134%2B329-windows-x64-setup.exe',
-    mac:     'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.134/duanju-1.1.134%2B329-macos-universal.dmg',
-    linux:   'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.134/duanju-1.1.134%2B329-linux-x86_64.AppImage'
+    // 兜底版本：只有拉不到 /v1/latest 时才会用到，所以这里跟着最近一次发版走（2026-12-15 → 1.1.147+342）
+    arm64:   'https://api.huajijiang.app/ds/dl/duanju-1.1.147%2B342-arm64-v8a.apk',
+    armeabi: 'https://api.huajijiang.app/ds/dl/duanju-1.1.147%2B342-armeabi-v7a.apk',
+    x86_64:  'https://api.huajijiang.app/ds/dl/duanju-1.1.147%2B342-x86_64.apk',
+    win:     'https://github.com/chomer158/heibai-tv-releases/releases/download/app-v1.1.147/duanju-1.1.147%2B342-windows-x64-setup.exe',
+    mac:     'https://github.com/chomer158/heibai-tv-releases/releases/download/app-v1.1.147/duanju-1.1.147%2B342-macos-universal.dmg',
+    linux:   'https://github.com/chomer158/heibai-tv-releases/releases/download/app-v1.1.147/duanju-1.1.147%2B342-linux-x86_64.AppImage'
   };
 
   // 下载按钮
@@ -458,13 +462,13 @@ footer a:hover{color:var(--cyan)}
     document.getElementById('verMini').textContent = d.version;
     document.getElementById('verDl').textContent = d.version;
     if (relTag) {
-      // 安卓包走站内中转（f.huajijiang.app），比国内直连 GitHub 稳，不容易下到一半断
+      // 安卓包走站内 302 入口，跳到公开下载仓库；服务器不存包、不出流量
       var dlBase = 'https://api.huajijiang.app/ds/dl/duanju-' + encodeURIComponent(d.version) + '-';
       assets.arm64   = dlBase + 'arm64-v8a.apk';
       assets.armeabi = dlBase + 'armeabi-v7a.apk';
       assets.x86_64  = dlBase + 'x86_64.apk';
-      // 桌面端没做中转，仍走 GitHub
-      var ghBase = 'https://github.com/chomer158/heibai-tv/releases/download/' + relTag + '/duanju-' + encodeURIComponent(d.version) + '-';
+      // 桌面端走公开下载仓库的 GitHub 原链
+      var ghBase = 'https://github.com/chomer158/heibai-tv-releases/releases/download/' + relTag + '/duanju-' + encodeURIComponent(d.version) + '-';
       assets.win     = ghBase + 'windows-x64-setup.exe';
       assets.mac     = ghBase + 'macos-universal.dmg';
       assets.linux   = ghBase + 'linux-x86_64.AppImage';
