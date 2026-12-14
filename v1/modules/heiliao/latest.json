@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "apis": {
+    "1": {
+      "version": "1.0.1",
+      "sha256": "767efd6eba71ae6401940784f617a0a2eb7b1b628054107c86d8e14a6ccba7b5",
+      "sig": "LExFC0UHOqcXa9JcFXcaFX7529w15Eaiik2y0YA0/rTbNief0ERx22WNEX5NhqCsezbSc3JoGOZO51YLsGvHCw==",
+      "path": "heiliao-1.0.1.zip"
+    }
+  }
+}
