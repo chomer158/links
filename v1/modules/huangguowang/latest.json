@@ -2,10 +2,10 @@
   "format": 1,
   "apis": {
     "1": {
-      "version": "1.0.14",
-      "sha256": "5f3b94fa9491bfa15f70c983520af5f1f97bcba68b69178f74e727366a5d66ce",
-      "sig": "FLaJYVNOkCvpN6T9vmGFNUSORvR9BgpANU+ZlnC3is3ND2m7aTKsQEHyWJ9wkLYkQ3hu+qkRlWCmRrdmCKxFAw==",
-      "path": "huangguowang-1.0.14.zip"
+      "version": "1.0.15",
+      "sha256": "1ce675c669887a0d19de0f5a7d9c7c6c943fc51d22fe8e624a146e559c2295f9",
+      "sig": "33v1qzo7+EjfDZGFbjyh+8hvAl60COvEYR8HApTokhi8mMXU7h4l8Tl8pe5tvjh6i0GHmwf77Hfr+FzPBbIPAA==",
+      "path": "huangguowang-1.0.15.zip"
     }
   }
 }
