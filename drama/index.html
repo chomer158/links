@@ -427,18 +427,18 @@ footer a:hover{color:var(--cyan)}
 <footer>
   <div class="wrap">
     黑白短剧库 · 一个安心看短剧的地方<br>
-    <a href="https://f.huajijiang.app/ds/admin">后台</a> · <a href="#top">回到顶部</a>
+    <a href="https://f2.huajijiang.app/ds/admin">后台</a> · <a href="#top">回到顶部</a>
   </div>
 </footer>
 
 <script>
 (function(){
-  var LATEST_API = 'https://sites.zhelishijibabangdeshequ.app/v1/latest';
+  var LATEST_API = 'https://api.huajijiang.app/v1/latest';
   var assets = {
     // 兜底版本：只有拉不到 /v1/latest 时才会用到，所以这里跟着最近一次发版走（2026-12-12 → 1.1.134+329）
-    arm64:   'https://f.huajijiang.app/ds/dl/duanju-1.1.134%2B329-arm64-v8a.apk',
-    armeabi: 'https://f.huajijiang.app/ds/dl/duanju-1.1.134%2B329-armeabi-v7a.apk',
-    x86_64:  'https://f.huajijiang.app/ds/dl/duanju-1.1.134%2B329-x86_64.apk',
+    arm64:   'https://api.huajijiang.app/ds/dl/duanju-1.1.134%2B329-arm64-v8a.apk',
+    armeabi: 'https://api.huajijiang.app/ds/dl/duanju-1.1.134%2B329-armeabi-v7a.apk',
+    x86_64:  'https://api.huajijiang.app/ds/dl/duanju-1.1.134%2B329-x86_64.apk',
     win:     'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.134/duanju-1.1.134%2B329-windows-x64-setup.exe',
     mac:     'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.134/duanju-1.1.134%2B329-macos-universal.dmg',
     linux:   'https://github.com/chomer158/heibai-tv/releases/download/app-v1.1.134/duanju-1.1.134%2B329-linux-x86_64.AppImage'
@@ -459,7 +459,7 @@ footer a:hover{color:var(--cyan)}
     document.getElementById('verDl').textContent = d.version;
     if (relTag) {
       // 安卓包走站内中转（f.huajijiang.app），比国内直连 GitHub 稳，不容易下到一半断
-      var dlBase = 'https://f.huajijiang.app/ds/dl/duanju-' + encodeURIComponent(d.version) + '-';
+      var dlBase = 'https://api.huajijiang.app/ds/dl/duanju-' + encodeURIComponent(d.version) + '-';
       assets.arm64   = dlBase + 'arm64-v8a.apk';
       assets.armeabi = dlBase + 'armeabi-v7a.apk';
       assets.x86_64  = dlBase + 'x86_64.apk';
