@@ -290,7 +290,7 @@ footer a:hover{color:var(--cyan)}
           <a class="btn primary" href="#download">立即下载</a>
           <a class="btn ghost" href="#howto">怎么用</a>
         </div>
-        <div class="mini">当前最新 <code id="verMini">1.1.148+343</code> · 安卓版</div>
+        <div class="mini">当前最新 <code id="verMini">1.1.149+344</code> · 安卓版</div>
         <ul class="hero-points">
           <li>五个片库同屏切换：红果 / 黄果 / 黄豆 / 短剧合集 / AGE</li>
           <li>健康模式只留红果，给家人用也放心，退出要密码</li>
@@ -384,7 +384,7 @@ footer a:hover{color:var(--cyan)}
       <div class="dl-wrap">
         <div class="dl-card">
           <h3>安卓版</h3>
-          <div class="ver">最新版 <span id="verDl">1.1.148+343</span> · 64 MB</div>
+          <div class="ver">最新版 <span id="verDl">1.1.149+344</span> · 64 MB</div>
           <div class="dl-list">
             <a class="dl-item" data-dl="arm64" href="#">
               <span><span class="n">大多数手机 <em class="rec">推荐</em></span><span class="s">近几年买的手机，选这个就对了</span></span><span class="go">下载 →</span>
@@ -407,6 +407,10 @@ footer a:hover{color:var(--cyan)}
     <div class="wrap">
       <div class="sec-head"><h2>更新日志</h2><p>最近几版改了什么</p></div>
       <div class="log">
+        <div class="log-item reveal"><div class="v">1.1.149+344<small>2026-12-15</small></div><ul>
+          <li>图文帖也能好好看了：像每日大赛的榜单、精选图文这类没有视频的帖子，点开直接展开图文正文，不再跳进播放器空等重试</li>
+          <li>每日大赛源顺带修了冷启动时站点地址没取到的问题，打开首页、搜索更稳</li>
+        </ul></div>
         <div class="log-item reveal"><div class="v">1.1.148+343<small>2026-12-15</small></div><ul>
           <li>更新包下载更快更稳：分段同时下载，网络断了会接着下，不用从头再来</li>
           <li>下载线路自动换，一条不通自动试下一条</li>
@@ -444,13 +448,13 @@ footer a:hover{color:var(--cyan)}
 (function(){
   var LATEST_API = 'https://sites.zhelishijibabangdeshequ.app/v1/latest';
   var assets = {
-    // 兜底版本：只有拉不到 /v1/latest 时才会用到，所以这里跟着最近一次发版走（2026-12-15 → 1.1.148+343）
-    arm64:   'https://api.huajijiang.app/ds/dl/duanju-1.1.148%2B343-arm64-v8a.apk',
-    armeabi: 'https://api.huajijiang.app/ds/dl/duanju-1.1.148%2B343-armeabi-v7a.apk',
-    x86_64:  'https://api.huajijiang.app/ds/dl/duanju-1.1.148%2B343-x86_64.apk',
-    win:     'https://github.com/chomer158/heibai-tv-releases/releases/download/app-v1.1.148/duanju-1.1.148%2B343-windows-x64-setup.exe',
-    mac:     'https://github.com/chomer158/heibai-tv-releases/releases/download/app-v1.1.148/duanju-1.1.148%2B343-macos-universal.dmg',
-    linux:   'https://github.com/chomer158/heibai-tv-releases/releases/download/app-v1.1.148/duanju-1.1.148%2B343-linux-x86_64.AppImage'
+    // 兜底版本：只有拉不到 /v1/latest 时才会用到，所以这里跟着最近一次发版走（2026-12-15 → 1.1.149+344）
+    arm64:   'https://api.huajijiang.app/ds/dl/duanju-1.1.149%2B344-arm64-v8a.apk',
+    armeabi: 'https://api.huajijiang.app/ds/dl/duanju-1.1.149%2B344-armeabi-v7a.apk',
+    x86_64:  'https://api.huajijiang.app/ds/dl/duanju-1.1.149%2B344-x86_64.apk',
+    win:     'https://github.com/chomer158/heibai-tv-releases/releases/download/app-v1.1.149/duanju-1.1.149%2B344-windows-x64-setup.exe',
+    mac:     'https://github.com/chomer158/heibai-tv-releases/releases/download/app-v1.1.149/duanju-1.1.149%2B344-macos-universal.dmg',
+    linux:   'https://github.com/chomer158/heibai-tv-releases/releases/download/app-v1.1.149/duanju-1.1.149%2B344-linux-x86_64.AppImage'
   };
 
   // 下载按钮
