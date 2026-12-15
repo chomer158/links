@@ -2,10 +2,10 @@
   "format": 1,
   "apis": {
     "1": {
-      "version": "1.0.5",
-      "sha256": "5953738845558c3513b906f3e9453d1bbe1d954af0bd2d727139c687ff6425f8",
-      "sig": "PxQljaZ9e1JQxv74sdWzd+18v6EUJ1JCu6XfvoJ/71CZqB+uyBq5ZU3K/o9W9iPnd1/Z7J3C256m04LfnaTeDw==",
-      "path": "meiridasa-1.0.5.zip"
+      "version": "1.0.6",
+      "sha256": "d4113d8a850efdf21f52acb57b4d23a57b2a4804aa2670b5129f81e71428bdca",
+      "sig": "0H77H4cDzm7Awk0mQ7ku1i32iX1FCb+ijt1VlFMnKhPxli8v/GZfd6Dq3PzdwwLg819GW7RYA53lPJV1tfIjAg==",
+      "path": "meiridasa-1.0.6.zip"
     }
   }
 }

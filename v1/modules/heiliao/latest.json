@@ -2,10 +2,10 @@
   "format": 1,
   "apis": {
     "1": {
-      "version": "1.0.1",
-      "sha256": "767efd6eba71ae6401940784f617a0a2eb7b1b628054107c86d8e14a6ccba7b5",
-      "sig": "LExFC0UHOqcXa9JcFXcaFX7529w15Eaiik2y0YA0/rTbNief0ERx22WNEX5NhqCsezbSc3JoGOZO51YLsGvHCw==",
-      "path": "heiliao-1.0.1.zip"
+      "version": "1.0.2",
+      "sha256": "c2914a5f63eba7b8a4d68810dfdda945c6a1a441df4950c9ec9227b011da252d",
+      "sig": "rG8up2Cou1fldAqTfonksw8Fv796xeOkkhzpu3SCTc8Xg44DTQLRX8QHXB/YxNI6zAN6p0iv+MOaCVUTuNpxAg==",
+      "path": "heiliao-1.0.2.zip"
     }
   }
 }
