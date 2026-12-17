@@ -2,10 +2,10 @@
   "format": 1,
   "apis": {
     "1": {
-      "version": "1.0.12",
-      "sha256": "03092b97b4c0960f805ef27b603abd982e051bcc8c099958164f57df3d5b9e93",
-      "sig": "whlT5LhOKiFsdxhqI11f/XYu7j+KepEhAYwL/mqdbmSP4oyZtzHR5UUtnQA+2MpJ1BjJRVwMXcDf/YA10HWkCQ==",
-      "path": "hongguo-1.0.12.zip"
+      "version": "1.0.13",
+      "sha256": "33ea2079a24351ee3287f0a9070c5271b577f30b07d97d21faaa2ce6ba7c5e09",
+      "sig": "8qPdxGR06OlaYFymi5GM4klK1odjIMSVdevdObxVXwC55ngzy+U0mJ4x9QFybI2QtcVZoc6Rt3dDiAaBEsmKCA==",
+      "path": "hongguo-1.0.13.zip"
     }
   }
 }
