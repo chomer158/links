@@ -2,10 +2,10 @@
   "format": 1,
   "apis": {
     "1": {
-      "version": "1.0.9",
-      "sha256": "768a13e879c334910f4635b3bdb4d4d83b0806ceeb5f48b3369ff3d74ba18be8",
-      "sig": "7Tj5YEBmQ+nHn95sV0VckLXftUxYgtMAj68TSVRpgBQplRckKf16pYiuIVFYtyK5gWHIhRyIXCIRMEdq+U4iCQ==",
-      "path": "duanjuapi-1.0.9.zip"
+      "version": "1.0.10",
+      "sha256": "c153571e3db919d59590e22d13c2575740ac62217048284cf579183cd63891cc",
+      "sig": "NUekPMiGc2+XmSLWv70dfPZow0HeddIDIG4pBdEY5Hwjs6zCnN0wrx0eY2HNhhB5yQyP3tefMsyx0Uni2ARlDg==",
+      "path": "duanjuapi-1.0.10.zip"
     }
   }
 }
