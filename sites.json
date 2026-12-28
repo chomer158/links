@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T09:42:46Z",
+  "updatedAt": "2026-12-28T19:42:05Z",
   "sites": [
     {
       "name": "幻想乐园 · 前台",
@@ -48,6 +48,12 @@
       "url": "https://shop.huajijiang.app/",
       "note": "AI 帮你挑淘宝好货 · 淘客推广",
       "icon": "🛒"
+    },
+    {
+      "name": "鹿超市 · 后台",
+      "url": "https://shop.huajijiang.app/admin",
+      "note": "商品与文案设置 · 要登录",
+      "icon": "🛠"
     },
     {
       "name": "异界聊天室",
