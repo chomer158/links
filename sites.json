@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T16:42:53Z",
+  "updatedAt": "2026-12-28T09:42:46Z",
   "sites": [
     {
       "name": "幻想乐园 · 前台",
@@ -42,6 +42,18 @@
       "url": "https://api.huajijiang.app/ds/admin",
       "note": "设置与数据 · 要登录",
       "icon": "🎬"
+    },
+    {
+      "name": "鹿超市",
+      "url": "https://shop.huajijiang.app/",
+      "note": "AI 帮你挑淘宝好货 · 淘客推广",
+      "icon": "🛒"
+    },
+    {
+      "name": "异界聊天室",
+      "url": "https://zhelishijibabangdeshequ.app/chat/",
+      "note": "和角色聊天 · 剧情 · 角色卡",
+      "icon": "💬"
     }
   ]
 }
